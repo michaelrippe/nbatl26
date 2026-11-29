@@ -142,6 +142,33 @@ h1{font-size:22px!important}
 .ticker-wrap{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
 .gold-row{animation:none}
 }
+/* TL-JOIN-BAR START */
+#tl-join{
+  --tl-join-bg:#F4F1EA;
+  --tl-join-fg:#111111;
+  --tl-join-accent:#B33A0C;
+  --tl-join-border:#E7E1D4;
+  position:absolute;z-index:6;display:flex;align-items:center;flex-wrap:nowrap;gap:6px;box-sizing:border-box;
+  width:max-content;max-width:100%;margin:0;padding:3px 3px 3px 12px;
+  background:var(--tl-join-bg);color:var(--tl-join-fg);border:1px solid var(--tl-join-border);border-radius:999px;
+  font-family:'Libre Franklin',sans-serif;line-height:1
+}
+#tl-join.is-mobile{width:100%;max-width:100%;margin:0;border-radius:0;border-left:0;border-right:0;padding:6px 10px}
+.tl-join-label{flex:none;font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.tl-join-email{flex:1 1 auto;min-width:0;width:9.5em;border:0;background:transparent;color:var(--tl-join-fg);font:inherit;font-size:16px;padding:6px 0;outline:none}
+.tl-join-email::placeholder{color:var(--tl-join-fg);opacity:.55}
+.tl-join-go{flex:none;width:32px;height:32px;border:0;border-radius:999px;background:var(--tl-join-accent);color:#fff;font-size:16px;font-weight:800;line-height:1;cursor:pointer}
+.tl-join-go:disabled{opacity:.55}
+.tl-join-hp{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tl-join-note{display:none;margin:0;font-size:13px;font-weight:800;white-space:nowrap}
+#tl-join.is-done .tl-join-label,#tl-join.is-done .tl-join-email,#tl-join.is-done .tl-join-go,#tl-join.is-error .tl-join-label,#tl-join.is-error .tl-join-email,#tl-join.is-invalid .tl-join-label{display:none}
+#tl-join.is-done .tl-join-note,#tl-join.is-error .tl-join-note,#tl-join.is-invalid .tl-join-note{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#tl-join.is-error .tl-join-note{flex:1;color:#9B2C2C}
+#tl-join.is-invalid .tl-join-note{flex:none;color:#9B2C2C}
+@media(max-width:640px){
+.hdr.tl-join-pad{padding-bottom:48px!important}
+}
+/* TL-JOIN-BAR END */
 </style>
 </head>
 <body>
@@ -984,7 +1011,7 @@ function App(){
     <div style=${{color:ON,textAlign:"right"}}>
      <div className="fine" style=${{fontWeight:800,letterSpacing:1}}>DEFENDING CHAMP: GAINZY</div>
      <div className="fine" style=${{marginTop:2}}>${locked?"Season final":"Est. 2024"} <span style=${{display:"inline-block",width:8,height:8,borderRadius:"50%",background:"var(--on-dark-accent)",marginLeft:6}}></span> ${badge[0]==="LIVE"?html`<span className="badge" style=${{color:ON}}>LIVE</span>`:null}</div>
-     <div style=${{marginTop:4}}><a className="updates-link" href="#interest" onClick=${function(e){var el=document.getElementById("interest");if(!el)return;e.preventDefault();el.scrollIntoView({block:"start"})}}>Get updates</a></div>
+     <div id="tl-join-slot"></div>
     </div>
    </div>
    <div className="status-chip" data-counter="header" data-games=${gamesPlayed==null?"":String(gamesPlayed)} data-total="1230" data-phase=${src.phase} data-locked=${locked?"1":"0"}>
@@ -1381,22 +1408,103 @@ function App(){
     </div>
    </div>`:null}
   </div>
-  <section id="interest" className="interest-card" aria-labelledby="interest-title">
-   <h2 id="interest-title">Want in next season?</h2>
-   <p className="sub">Get updates on new Team League games, the app, and how to join.</p>
-   ${intDone?html`<p role="status" style=${{fontWeight:800}}>You're on the list. Thanks!</p>`:html`<form className="interest-form" onSubmit=${submitInterest} noValidate>
-    <label className="hp" aria-hidden="true">Website<input name="website" tabIndex="-1" autoComplete="off" value=${intWeb} onChange=${function(e){setIntWeb(e.target.value)}} /></label>
-    <label>Name<input name="name" maxLength="60" autoComplete="name" value=${intName} onChange=${function(e){setIntName(e.target.value)}} /></label>
-    <label>Email<input name="email" type="email" required maxLength="120" autoComplete="email" value=${intEmail} onChange=${function(e){setIntEmail(e.target.value)}} /></label>
-    <button type="submit" className="share-btn" disabled=${intBusy}>${intBusy?"Sending…":"Notify me"}</button>
-    ${intErr?html`<p className="fine" role="alert" style=${{flexBasis:"100%",color:RD,fontWeight:700}}>${intErr}</p>`:null}
-   </form>`}
-  </section>
   <div className="floor-note">NBA Team League 2026-27 · Est. 2024 · $300 Prize Pool · Defending Champ: Gainzy</div>
  </div>`;
 }
 window.__nbatl={parseStandings:parseStandings,seasonLocked:seasonLocked,afterApr11:afterApr11,allPlayed82:allPlayed82,buildCup:buildCup,parseCupPayloads:parseCupPayloads,teamGames:teamGames,TOTAL_GAMES:TOTAL_GAMES,ESPN_URL:ESPN_URL};
 ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
 </script>
+<!-- TL-JOIN-BAR START -->
+<form id="tl-join" class="tl-join" novalidate>
+ <label class="tl-join-label" for="tl-join-email">Join today</label>
+ <input id="tl-join-email" class="tl-join-email" type="email" inputmode="email" maxlength="120" placeholder="Email" autocomplete="email" aria-label="Email" required>
+ <input class="tl-join-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+ <button class="tl-join-go" type="submit" aria-label="Join">→</button>
+ <p class="tl-join-note" role="status"></p>
+</form>
+<script>
+/* TL-JOIN-BAR START */
+var TL_JOIN={
+ endpoint:"https://mlbtl26-default-rtdb.firebaseio.com/interest.json",
+ site:"nbatl26",
+ storageKey:"tl_interest",
+ headerSelector:".hdr",
+ mobileMax:640
+};
+(function(){
+ var bar=document.getElementById("tl-join");
+ if(!bar)return;
+ var emailEl=document.getElementById("tl-join-email");
+ var note=bar.querySelector(".tl-join-note");
+ var go=bar.querySelector(".tl-join-go");
+ var honey=bar.querySelector(".tl-join-hp");
+ var mq=window.matchMedia("(max-width:"+TL_JOIN.mobileMax+"px)");
+ function show(kind,text){
+  bar.classList.remove("is-done","is-error","is-invalid");
+  if(kind)bar.classList.add(kind);
+  note.textContent=text||"";
+  place();
+ }
+ function place(){
+  var hdr=document.querySelector(TL_JOIN.headerSelector);
+  if(!hdr)return;
+  var mobile=mq.matches;
+  if(mobile){
+   bar.classList.add("is-mobile");
+   hdr.classList.add("tl-join-pad");
+   var h=bar.offsetHeight||40;
+   var bottom=hdr.getBoundingClientRect().bottom+window.scrollY;
+   bar.style.position="absolute";
+   bar.style.top=(bottom-h)+"px";
+   bar.style.left="0";
+   bar.style.right="0";
+   bar.style.width="100%";
+  }else{
+   bar.classList.remove("is-mobile");
+   hdr.classList.remove("tl-join-pad");
+   var slot=document.getElementById("tl-join-slot");
+   var anchor=slot||hdr;
+   var r=anchor.getBoundingClientRect();
+   bar.style.position="absolute";
+   bar.style.top=(r.top+window.scrollY)+"px";
+   bar.style.left="auto";
+   bar.style.width="auto";
+   bar.style.right=Math.max(0,document.documentElement.clientWidth-r.right)+"px";
+  }
+ }
+ function saved(){try{return localStorage.getItem(TL_JOIN.storageKey)==="1"}catch(e){return false}}
+ if(saved())show("is-done","You're in ✓");
+ emailEl.addEventListener("input",function(){if(bar.classList.contains("is-error")||bar.classList.contains("is-invalid"))show("","");});
+ bar.addEventListener("submit",function(e){
+  e.preventDefault();
+  if(go.disabled||bar.classList.contains("is-done"))return;
+  if(honey&&String(honey.value||"").trim()){show("is-done","You're in ✓");return}
+  var email=String(emailEl.value||"").trim().toLowerCase();
+  if(email.length>120||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){show("is-invalid","Enter a valid email.");return}
+  go.disabled=true;
+  fetch(TL_JOIN.endpoint,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({name:"",email:email,site:TL_JOIN.site,ts:{".sv":"timestamp"}})
+  }).then(function(res){
+   if(!res.ok)throw new Error("save");
+   try{localStorage.setItem(TL_JOIN.storageKey,"1")}catch(err){}
+   show("is-done","You're in ✓");
+  }).catch(function(){
+   go.disabled=false;
+   show("is-error","Couldn't save right now. Try again later.");
+  });
+ });
+ place();
+ window.addEventListener("resize",place);
+ window.addEventListener("load",place);
+ var root=document.getElementById("root");
+ if(root&&window.MutationObserver){
+  new MutationObserver(place).observe(root,{childList:true,subtree:true});
+ }
+})();
+/* TL-JOIN-BAR END */
+</script>
+<!-- TL-JOIN-BAR END -->
 </body>
 </html>
