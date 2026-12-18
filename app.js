@@ -406,6 +406,8 @@ function App(){
  var moveBase=moveState[0],setMoveBase=moveState[1];
  var tickState=React.useState([]);
  var ticker=tickState[0],setTicker=tickState[1];
+ var tickReadyState=React.useState(false);
+ var tickReady=tickReadyState[0],setTickReady=tickReadyState[1];
  var tickTrack=React.useRef(null);
  var tickPauseState=React.useState(false);
  var tickPaused=tickPauseState[0],setTickPaused=tickPauseState[1];
@@ -539,7 +541,8 @@ function App(){
       return {awayName:a.name,awayLogo:a.logo,awayScore:a.score,homeName:h.name,homeLogo:h.logo,homeScore:h.score,status:st,live:!!(ev.status&&ev.status.type&&ev.status.type.state==="in")};
      }).filter(Boolean);
      setTicker(scores);
-    }).catch(function(){});
+     setTickReady(true);
+    }).catch(function(){setTickReady(true);});
   }
   fetchScores();
   var id=setInterval(fetchScores,5*60*1000);
@@ -691,7 +694,7 @@ function App(){
    setAuthUser({uid:user.uid,email:user.email||"",name:user.displayName||""});
   }).catch(function(err){
    var code=err&&err.code;
-   if(code!=="auth/popup-closed-by-user"&&code!=="auth/cancelled-popup-request")setAuthNote("Google sign-in didn't finish.");
+   if(code!=="auth/popup-closed-by-user"&&code!=="auth/cancelled-popup-request")setAuthNote("Sign-in didn't finish.");
   }).then(function(){setAuthBusy(false)});
  }
  function signOutGoogle(){
@@ -772,14 +775,14 @@ function App(){
  }
 
  var badge=src.error&&!src.trusted?["NO DATA","var(--leather)"]:src.error?["STALE","var(--leather)"]:(src.phase==="final"||locked)?["FINAL","var(--accent-fill)"]:src.phase==="live"?["LIVE","var(--live)"]:src.trusted?["SAVED","var(--leather)"]:["CHECKING","var(--leather)"];
- var sub=src.error&&!src.trusted?"ESPN didn't return the 2026-27 regular season."
-  :src.error?"Last successful update "+stamp(src.at)+" · not current"
-  :src.phase==="checking"&&src.trusted?"Last successful update "+stamp(src.at)+" · checking ESPN"
-  :src.phase==="checking"?"Checking ESPN for the 2027 regular season"
+ var sub=src.error&&!src.trusted?"No 2026-27 standings from ESPN yet."
+  :src.error?"Last update "+stamp(src.at)+" · not current"
+  :src.phase==="checking"&&src.trusted?"Last update "+stamp(src.at)+" · checking ESPN"
+  :src.phase==="checking"?"Checking ESPN"
   :(src.phase==="final"||locked)?"Updated "+stamp(src.at)
   :src.phase==="live"?"Updated "+stamp(src.at)+" · refreshes every 15 min"
   :"Updated "+stamp(src.at);
- var seasonLine=locked?"2026-27 Season Final":"2026-27 SEASON IS LIVE";
+ var seasonLine=locked?"2026-27 final":"2026-27 live";
  var ranks=[];var currentRank=1;
  dR.forEach(function(m,i){
   if(i>0&&m.s.tw===dR[i-1].s.tw&&m.s.bw===dR[i-1].s.bw)ranks.push(ranks[i-1]);
@@ -823,7 +826,7 @@ function App(){
   var slateEl=document.getElementById("hdr-slate");
   if(slateEl)slateEl.textContent=slateLine;
  });
- if(!roster)return html`<div><div key="loading" className="floor-note" style=${{margin:"18px auto",maxWidth:420,fontSize:18}}>Loading the draft…</div></div>`;
+ if(!roster||!tickReady)return html`<div><div key="loading" className="floor-note" style=${{margin:"18px auto",maxWidth:420,fontSize:18}}>Loading draft…</div></div>`;
 
  return html`<div>
   ${ticker.length?html`<div className=${"ticker-wrap"+(tickPaused?" is-paused":"")} onPointerDown=${function(e){if(e.pointerType==="touch")setTickPaused(true)}} onPointerUp=${function(e){if(e.pointerType==="touch")setTickPaused(false)}} onPointerCancel=${function(){setTickPaused(false)}} onPointerLeave=${function(e){if(e.pointerType==="touch")setTickPaused(false)}}>
@@ -856,10 +859,10 @@ function App(){
 
    ${src.error?html`<div className="alert" role="alert">
     <div>
-     <strong>${src.trusted?"Standings may be out of date":"Live standings unavailable"}</strong>
+     <strong>${src.trusted?"Standings may be stale":"Standings unavailable"}</strong>
      <p>${src.trusted
-       ?"ESPN didn't respond. Last successful update: "+stamp(src.at)+". These results are not current."
-       :"ESPN didn't return a 2027 regular-season standings payload. No wins are shown until a good feed arrives."}</p>
+       ?"ESPN didn't respond. Last update: "+stamp(src.at)+"."
+       :"No 2026-27 standings yet. Wins stay blank until ESPN responds."}</p>
     </div>
     <button type="button" className="retry-btn" onClick=${syncNow}>Retry</button>
    </div>`:null}
@@ -904,7 +907,7 @@ function App(){
       <button type="button" className=${view==="wins"?"on":""} aria-pressed=${view==="wins"?"true":"false"} onClick=${function(){setView("wins")}}>Total wins</button>
       <button type="button" className=${view==="pct"?"on":""} aria-pressed=${view==="pct"?"true":"false"} onClick=${function(){setView("pct")}}>Win %</button>
      </div>
-     ${view==="pct"?html`<div className="fine" style=${{color:G,fontWeight:700}}>Unofficial. Win % is wins divided by games played. Rank stays by total wins.</div>`:html`<div className="fine" style=${{color:GY,fontWeight:700}}>Official order: total wins, then best single team.</div>`}
+     ${view==="pct"?html`<div className="fine" style=${{color:G,fontWeight:700}}>Unofficial. Wins ÷ games played. Rank stays by total wins.</div>`:html`<div className="fine" style=${{color:GY,fontWeight:700}}>Rank: total wins, then best team.</div>`}
     </div>
 
     <div className="card" ref=${standingsRef} data-view=${view}>
@@ -953,10 +956,10 @@ function App(){
 
     <div className="two" style=${{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:16}}>
      <div className="card"><${Hd} r="W3+">HOT STREAKS</${Hd}><div style=${{padding:"8px 14px"}}>
-      ${!trusted?html`<div className="fine" style=${{color:GY,padding:6}}>Streaks load with the ESPN standings.</div>`:hot.length===0?html`<div className="fine" style=${{color:GY,padding:6}}>No active 3+ win streaks.</div>`:hot.slice(0,8).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0",borderBottom:"1px solid var(--line)",gap:8}}><${Tm} name=${x.t} /> <span style=${{display:"flex",gap:6,alignItems:"center"}}><span className="fine" style=${{color:mgrText(x.m),fontWeight:800}}>${x.m}</span><${Stk} v=${x.v} /></span></div>`})}
+      ${!trusted?html`<div className="fine" style=${{color:GY,padding:6}}>Streaks arrive with ESPN.</div>`:hot.length===0?html`<div className="fine" style=${{color:GY,padding:6}}>No 3+ win streaks.</div>`:hot.slice(0,8).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0",borderBottom:"1px solid var(--line)",gap:8}}><${Tm} name=${x.t} /> <span style=${{display:"flex",gap:6,alignItems:"center"}}><span className="fine" style=${{color:mgrText(x.m),fontWeight:800}}>${x.m}</span><${Stk} v=${x.v} /></span></div>`})}
      </div></div>
      <div className="card"><${Hd} r="L3+">COLD STREAKS</${Hd}><div style=${{padding:"8px 14px"}}>
-      ${!trusted?html`<div className="fine" style=${{color:GY,padding:6}}>Streaks load with the ESPN standings.</div>`:cold.length===0?html`<div className="fine" style=${{color:GY,padding:6}}>No active 3+ losing streaks.</div>`:cold.slice(0,8).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0",borderBottom:"1px solid var(--line)",gap:8}}><${Tm} name=${x.t} /> <span style=${{display:"flex",gap:6,alignItems:"center"}}><span className="fine" style=${{color:mgrText(x.m),fontWeight:800}}>${x.m}</span><${Stk} v=${x.v} /></span></div>`})}
+      ${!trusted?html`<div className="fine" style=${{color:GY,padding:6}}>Streaks arrive with ESPN.</div>`:cold.length===0?html`<div className="fine" style=${{color:GY,padding:6}}>No 3+ loss streaks.</div>`:cold.slice(0,8).map(function(x){return html`<div key=${x.t} style=${{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"6px 0",borderBottom:"1px solid var(--line)",gap:8}}><${Tm} name=${x.t} /> <span style=${{display:"flex",gap:6,alignItems:"center"}}><span className="fine" style=${{color:mgrText(x.m),fontWeight:800}}>${x.m}</span><${Stk} v=${x.v} /></span></div>`})}
      </div></div>
     </div>
 
@@ -1026,9 +1029,9 @@ function App(){
      ${authNote?html`<span className="fine" style=${{color:RD}}>${authNote}</span>`:null}
     </div>
     ${!dm&&!dlk?html`<div style=${{textAlign:"center",padding:40}}>
-     <div style=${{fontSize:18,fontWeight:800,color:N,marginBottom:8}}>Ready to draft for 2026-27?</div>
-     <div className="fine" style=${{color:GY,marginBottom:16}}>Snake format · 7 rounds · 4 managers · 28 picks</div>
-     ${isAdmin?html`<button type="button" className="share-btn" onClick=${startDraft}>START DRAFT</button>`:html`<div className="fine">The commissioner signs in with Google to run the draft.</div>`}
+     <div style=${{fontSize:18,fontWeight:800,color:N,marginBottom:8}}>2026-27 draft</div>
+     <div className="fine" style=${{color:GY,marginBottom:16}}>Snake · 7 rounds · 4 managers · 28 picks</div>
+     ${isAdmin?html`<button type="button" className="share-btn" onClick=${startDraft}>START DRAFT</button>`:html`<div className="fine">Commissioner signs in to run the draft.</div>`}
     </div>`:dlk?html`<div>
      <div ref=${draftResultsRef} className="card">
       <${Hd} r="Snake · 7 rounds">2026-27 DRAFT RESULTS <span className="badge" style=${{background:"var(--accent-fill)",color:"var(--on-fill)",marginLeft:8,padding:"2px 8px",borderRadius:10}}>LOCKED</span></${Hd}>
@@ -1098,22 +1101,22 @@ function App(){
 
    ${tab==="cup"?html`<div style=${{animation:"fadeIn .25s"}}>
     <div className="card" style=${{marginBottom:12}}><${Hd} r=${"$75 pot · final "+CUP_FINAL}>NBA CUP</${Hd}><div style=${{padding:"12px 16px"}}>
-     <div className="fine" style=${{color:N,fontWeight:600,lineHeight:1.45}}>Group games and the bracket come from the ESPN scoreboard. A team is alive for the $75 pot when its manager still owns a club that can win the Cup. Nothing here is filled in when ESPN hasn't posted it.</div>
-     <div className="fine" style=${{marginTop:8,color:GY,fontWeight:700}}>${cupSrc.error&&cupCache?"Last successful Cup update "+stamp(cupSrc.at)+" · not current":cupSrc.at?"Updated "+stamp(cupSrc.at):"Checking ESPN for NBA Cup games"}</div>
+     <div className="fine" style=${{color:N,fontWeight:600,lineHeight:1.45}}>Groups and the bracket come from ESPN. A team stays alive for the $75 pot while its manager owns a club that can still win the Cup. Blank until ESPN posts the game.</div>
+     <div className="fine" style=${{marginTop:8,color:GY,fontWeight:700}}>${cupSrc.error&&cupCache?"Last Cup update "+stamp(cupSrc.at)+" · not current":cupSrc.at?"Updated "+stamp(cupSrc.at):"Checking ESPN"}</div>
     </div></div>
     ${cupSrc.error?html`<div className="alert" role="alert">
-     <div><strong>${cupCache?"Cup update failed":"NBA Cup data isn't available"}</strong>
-     <p>${cupCache?"ESPN didn't respond. Showing the last Cup payload from "+stamp(cupSrc.at)+".":"ESPN didn't return NBA Cup games for the 2026-27 dates, so group standings and the bracket are not shown."}</p></div>
+     <div><strong>${cupCache?"Cup update failed":"NBA Cup unavailable"}</strong>
+     <p>${cupCache?"ESPN didn't respond. Last Cup update: "+stamp(cupSrc.at)+".":"No 2026-27 Cup games yet, so groups and the bracket stay blank."}</p></div>
      <button type="button" className="retry-btn" onClick=${syncNow}>Retry</button>
     </div>`:null}
-    ${!cupModel.groupGames&&!cupModel.knockout.length?html`<div className="card" style=${{padding:16}}><div className="fine" style=${{fontWeight:700}}>No NBA Cup games are in the feed yet.</div></div>`:null}
+    ${!cupModel.groupGames&&!cupModel.knockout.length?html`<div className="card" style=${{padding:16}}><div className="fine" style=${{fontWeight:700}}>No NBA Cup games yet.</div></div>`:null}
     ${cupModel.winner?html`<div className="champ">
      <div className="eyebrow">NBA Cup champion · ${CUP_FINAL}</div>
      <div className="who"><${Tm} name=${cupModel.winner.name} sz=${28} /></div>
      <div className="sub">${ownerOf(cupModel.winner.name)==="Undrafted"?"No manager owns "+cupModel.winner.name+". The $75 pot has no winner in this league.":ownerOf(cupModel.winner.name)+" wins the $75 Cup pot."}</div>
     </div>`:html`<div className="card" style=${{marginBottom:12,padding:"12px 16px"}}>
      <div className="fine" style=${{fontWeight:800}}>No Cup champion yet.</div>
-     <div className="fine" style=${{color:GY,marginTop:4}}>${cupModel.champ?"Championship is on the ESPN scoreboard"+(cupModel.champ.venue?" at "+cupModel.champ.venue:"")+" · "+(cupModel.champ.status||"time TBA")+". Teams: "+(cupModel.champ.teams.map(function(t){return t.name||"TBD"}).join(" vs ")+"."):"ESPN has not posted the championship game on these dates."} The $75 pot is unawarded.</div>
+     <div className="fine" style=${{color:GY,marginTop:4}}>${cupModel.champ?"Final"+(cupModel.champ.venue?" · "+cupModel.champ.venue:"")+" · "+(cupModel.champ.status||"time TBA")+". "+(cupModel.champ.teams.map(function(t){return t.name||"TBD"}).join(" vs "))+".":"ESPN hasn't posted the final on these dates."} The $75 pot is unawarded.</div>
     </div>`}
     ${cupModel.groups.length?html`<div className="cup-grid">
      ${cupModel.groups.map(function(g){return html`<div key=${g.name} className="card">
@@ -1131,7 +1134,7 @@ function App(){
       </tbody></table>
      </div>`})}
     </div>`:null}
-    ${cupModel.groups.length?html`<div className="fine" style=${{color:GY,margin:"8px 0 14px"}}>Group order is wins, then point differential, then points scored, using the final score ESPN reports. When those match, the NBA still applies head-to-head, which this page does not break. ${cupModel.groups.some(function(g){return !g.labeled})?"One or more groups did not match the published letter groups, so that letter is hidden.":"Group letters match the published groups."}</div>`:null}
+    ${cupModel.groups.length?html`<div className="fine" style=${{color:GY,margin:"8px 0 14px"}}>Group order: wins, point differential, points scored, from ESPN's final score. Tied on those, the NBA uses head-to-head, which this page does not break. ${cupModel.groups.some(function(g){return !g.labeled})?"A group didn't match the published letters, so that letter is hidden.":"Group letters match the published groups."}</div>`:null}
     <div className="card"><${Hd} r="Dec 4–5 · Dec 8 · Dec 11">KNOCKOUT BRACKET</${Hd}><div style=${{padding:"8px 14px"}}>
      ${cupModel.knockout.length===0?html`<div className="fine" style=${{padding:"8px 0"}}>Knockout games are not in the ESPN feed yet.</div>`:cupModel.knockout.map(function(g){
       var names=g.teams.map(function(t){return t.name||"TBD"});
@@ -1176,10 +1179,10 @@ function App(){
      <div style=${{padding:"22px 20px"}}>
       <div style=${{fontSize:24,fontWeight:700,fontFamily:"'Oswald','Arial Narrow',sans-serif",marginBottom:14}}>WINS ARE ALL THAT MATTER</div>
       ${[
-       ["THE GAME","4 managers draft 7 NBA teams each. Most combined regular season wins across all 7 teams wins the league."],
-       ["DRAFT","Snake draft, 7 rounds, 28 of 30 NBA teams. 2026-27 order: Swaggy, Gallup, Gainzy, Rippe. Nets and Kings go undrafted."],
-       ["SCORING","Every regular season win counts as 1 win. Losses count for nothing. Season runs Oct 20 to Apr 11."],
-       ["TIEBREAKER","If tied on total wins, the manager whose single best team has the most wins takes it."],
+       ["THE GAME","4 managers, 7 NBA teams each. Most regular-season wins takes the league."],
+       ["DRAFT","Snake, 7 rounds, 28 of 30 teams. Order: Swaggy, Gallup, Gainzy, Rippe. Nets and Kings undrafted."],
+       ["SCORING","1 per regular-season win. Losses don't count. Oct 20 to Apr 11."],
+       ["TIEBREAKER","Tie on total wins: the best single team wins it."],
        ["REG SEASON POT","$50 buy-in. Most wins at season's end takes $150."],
        ["NBA CUP SIDE BET","$25 buy-in. Own the NBA Cup champion (final Dec 11) and take the $75 pot."],
        ["NBA FINALS SIDE BET","$25 buy-in. Own the NBA Finals champion and take the $75 pot."]
@@ -1188,13 +1191,13 @@ function App(){
     </div>
     <div style=${{marginTop:12,background:"var(--bar)",borderRadius:12,padding:"14px 20px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
      <div>
-      <div className="fine" style=${{color:GA,fontWeight:800,letterSpacing:2}}>SUPPORT THE LEAGUE</div>
-      <div style=${{fontWeight:800,color:"var(--on-bar)",marginTop:2}}>Buy the Commissioner a Coffee <span className="fine" style=${{color:"var(--on-bar)"}}>@michaelrippe</span></div>
+      <div className="fine" style=${{color:GA,fontWeight:800,letterSpacing:2}}>SUPPORT</div>
+      <div style=${{fontWeight:800,color:"var(--on-bar)",marginTop:2}}>Coffee for the commissioner <span className="fine" style=${{color:"var(--on-bar)"}}>@michaelrippe</span></div>
      </div>
      <a href="https://venmo.com/michaelrippe?txn=pay&amount=1&note=NBA%20Team%20League%20Support" target="_blank" rel="noopener noreferrer" style=${{display:"inline-flex",alignItems:"center",gap:8,background:"#0057B8",color:"#fff",textDecoration:"none",padding:"10px 18px",borderRadius:24,fontWeight:800,minHeight:44}}> $1 via Venmo</a>
     </div>
     <div className="card" style=${{marginTop:12}}>
-     <${Hd} r="SIGN UP FOR EARLY ACCESS">COMING SOON · MORE LEAGUES</${Hd}>
+     <${Hd} r="EARLY ACCESS">MORE LEAGUES</${Hd}>
      <div style=${{padding:"16px"}}>
       <div style=${{display:"flex",gap:12,marginBottom:12,flexWrap:"wrap"}}>
        ${[{name:"MLB",when:"Spring 2027"},{name:"NFL",when:"Fall 2027"},{name:"NHL",when:"Fall 2027"}].map(function(lg){var sel=sign.leagues.indexOf(lg.name)>=0;return html`<button type="button" key=${lg.name} onClick=${function(){toggleLeague(lg.name)}} style=${{padding:"10px 14px",borderRadius:10,border:sel?"2px solid "+G:"1px solid var(--line)",background:"var(--paper)",minHeight:44}}>

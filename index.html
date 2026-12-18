@@ -47,7 +47,9 @@
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{max-width:100%}
 body{font-family:'Libre Franklin','Helvetica Neue',sans-serif;background-color:var(--page);background-image:var(--page-image);background-attachment:fixed;color:var(--ink);min-height:100vh}
-input:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hub-link{display:inline-flex;align-items:center;height:32px;line-height:32px;margin:0 0 8px;color:var(--on-dark);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.hub-link:hover,.hub-link:focus-visible{color:var(--on-dark-accent)}
 button{cursor:pointer;font-family:inherit}
 button:active{transform:scale(0.97)}
 input,select{font-family:inherit;font-size:16px}
@@ -120,6 +122,8 @@ table{border-collapse:collapse}
 .hdr-row>div:last-child{text-align:left!important}
 h1{font-size:22px!important}
 .tabs-row{gap:6px;padding-bottom:8px}
+.status-chip{align-content:center}
+#hdr-slate{flex-basis:100%;text-align:center}
 .tabs-row button{flex:1 0 auto;padding:10px 12px!important;font-size:12px!important;min-height:44px;border-radius:6px;white-space:nowrap}
 .prize-row{flex-direction:column!important}
 .st{table-layout:fixed;width:100%}
@@ -187,11 +191,12 @@ h1{font-size:22px!important}
  <svg class="hdr-svg" aria-hidden="true" width="190" height="190" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M50 4V96M4 50H96" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M16 16C34 32 34 68 16 84M84 16C66 32 66 68 84 84" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
  <div class="hdr-row" style="display:flex;justify-content:space-between;align-items:flex-end;position:relative;padding-top:22px">
   <div>
+   <a class="hub-link" href="https://playteamleague.com">← All Leagues</a>
    <div class="mark fine" style="margin-bottom:6px">PLAY</div>
    <h1 style="color:var(--on-dark);font-size:36px;font-weight:700;margin:0;letter-spacing:1px;text-transform:uppercase;font-family:'Oswald','Arial Narrow',sans-serif;line-height:1.05">NBA Team League <span class="mark" style="margin-left:4px">2026-27</span></h1>
   </div>
   <div style="color:var(--on-dark);text-align:right">
-   <div class="fine" style="font-weight:800;letter-spacing:1px">DEFENDING CHAMP: GAINZY</div>
+   <div class="fine" style="font-weight:800;letter-spacing:.04em">Defending champ · Gainzy</div>
    <div class="fine" style="margin-top:2px"><span id="hdr-phase">Est. 2024</span> <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--on-dark-accent);margin-left:6px"></span> <span id="hdr-live" class="badge" style="color:var(--on-dark)" hidden>LIVE</span></div>
    <div id="tl-join-slot"></div>
   </div>
@@ -199,7 +204,7 @@ h1{font-size:22px!important}
  <div class="tabs">
   <div class="status-chip" id="hdr-chip" data-counter="header" data-games="" data-total="1230" data-phase="checking" data-locked="0">
    <span class="pill" id="hdr-pill" style="background:var(--leather)">CHECKING</span>
-   <div class="fine" id="hdr-season-line" style="color:var(--ink);font-weight:800;letter-spacing:1px">2026-27 SEASON IS LIVE</div>
+   <div class="fine" id="hdr-season-line" style="color:var(--ink);font-weight:800;letter-spacing:1px">2026-27 live</div>
    <div class="fine" id="hdr-slate" style="color:var(--accent);font-weight:800">Checking ESPN</div>
   </div>
   <div class="tabs-row" role="tablist" aria-label="League sections">
