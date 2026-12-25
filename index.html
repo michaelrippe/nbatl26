@@ -48,8 +48,9 @@
 html,body{max-width:100%}
 body{font-family:'Libre Franklin','Helvetica Neue',sans-serif;background-color:var(--page);background-image:var(--page-image);background-attachment:fixed;color:var(--ink);min-height:100vh}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.hub-link{display:inline-flex;align-items:center;height:32px;line-height:32px;margin:0 0 8px;color:var(--on-dark);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
-.hub-link:hover,.hub-link:focus-visible{color:var(--on-dark-accent)}
+.tl-hub{display:inline-flex;align-items:center;min-height:24px;margin:0 0 6px;color:var(--on-dark);font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1;text-decoration:none;white-space:nowrap}
+.tl-hub:hover,.tl-hub:focus-visible{color:var(--on-dark-accent)}
+.play-mark{display:block;width:fit-content;margin:0 0 6px;padding:3px 9px;border-radius:4px;background:#ff4f00;color:#111111;font-size:12px;font-weight:800;letter-spacing:.08em;line-height:1.2;text-transform:uppercase}
 button{cursor:pointer;font-family:inherit}
 button:active{transform:scale(0.97)}
 input,select{font-family:inherit;font-size:16px}
@@ -60,11 +61,11 @@ table{border-collapse:collapse}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes goldGlow{0%,100%{box-shadow:inset 4px 0 0 var(--accent-fill),0 0 0 1px var(--accent-fill)}50%{box-shadow:inset 4px 0 0 var(--accent-fill),0 0 12px rgba(255,79,0,.45)}}
 @keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-.hdr{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--header) 0%,var(--header-2) 55%,var(--header) 100%);padding:0 32px 0;border-bottom:5px solid var(--on-dark-accent);color:var(--on-dark)}
-.court-stripe{position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--on-dark-accent) 0 33%,var(--on-dark) 33% 66%,var(--on-dark-accent) 66% 100%)}
+.hdr{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--header) 0%,var(--header-2) 55%,var(--header) 100%);padding:0 32px 0;border-bottom:2px solid var(--on-dark-accent);color:var(--on-dark)}
 .mark{display:inline-block;background:var(--accent-fill);color:var(--on-fill);font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:4px}
-.status-chip{margin-top:12px;background:var(--chip,var(--paper));color:var(--ink);border-radius:6px;padding:8px 16px;display:flex;justify-content:center;align-items:center;gap:12px;border-left:5px solid var(--on-dark-accent);border-right:5px solid var(--on-dark-accent);flex-wrap:wrap;position:relative}
-.sheet{max-width:1100px;margin:16px auto;padding:16px;background:var(--sheet);color:var(--ink);border-radius:14px;box-shadow:0 8px 30px rgba(40,18,6,0.35);border:2px solid var(--sheet-edge)}
+.status-band{max-width:1100px;margin:12px auto 0;padding:0 16px}
+.status-chip{margin:0;background:var(--paper);color:var(--ink);border-radius:6px;padding:8px 16px;display:flex;justify-content:center;align-items:center;gap:12px;border:1px solid var(--sheet-edge);border-left:5px solid var(--on-dark-accent);border-right:5px solid var(--on-dark-accent);flex-wrap:wrap;position:relative;min-height:40px}
+.sheet{max-width:1100px;margin:12px auto 16px;padding:16px;background:var(--sheet);color:var(--ink);border-radius:14px;box-shadow:0 8px 30px rgba(40,18,6,0.35);border:2px solid var(--sheet-edge)}
 .floor-note{max-width:1100px;margin:0 auto 16px;background:var(--sheet);color:var(--ink);border:2px solid var(--sheet-edge);border-radius:12px;text-align:center;padding:12px 14px;font-size:12px;font-weight:700}
 .hdr-svg{position:absolute;right:-10px;top:-40px;opacity:.14;pointer-events:none}
 .fine{font-size:12px;line-height:1.35}
@@ -83,10 +84,10 @@ table{border-collapse:collapse}
 .ticker-score{font-weight:800;border-radius:4px;padding:0 5px;line-height:1.4}
 .ticker-item{color:var(--on-dark);font-weight:700}
 .ticker-item.live{color:var(--live)}
-.tabs-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;position:relative}
-.tabs-row button{background:transparent;color:var(--on-dark);border:none;border-top:3px solid transparent;padding:9px 16px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:6px 6px 0 0}
+.tabs-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;position:relative}
+.tabs-row button{background:transparent;color:var(--on-dark);border:none;border-top:3px solid transparent;height:32px;padding:0 16px;font-size:12px;font-weight:800;letter-spacing:.04em;line-height:29px;text-transform:uppercase;border-radius:6px 6px 0 0}
 .tabs-row button.on{background:var(--paper);color:var(--ink);border-top-color:var(--on-dark-accent)}
-.share-btn,.sync-btn,.retry-btn{min-height:44px;min-width:44px;border:none;border-radius:6px;padding:10px 14px;font-size:12px;font-weight:800;letter-spacing:.04em}
+.share-btn,.sync-btn,.retry-btn{min-height:44px;min-width:44px;border:none;border-radius:6px;padding:10px 14px;font-size:12px;font-weight:800;letter-spacing:.04em;line-height:1}
 .share-btn{background:var(--accent-fill);color:var(--on-fill)}
 .sync-btn{background:var(--bar);color:var(--on-bar);border:1px solid var(--on-dark-accent)}
 .sync-btn:disabled{background:var(--line);color:var(--muted)}
@@ -117,14 +118,15 @@ table{border-collapse:collapse}
 .cup-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .card{background:var(--paper);border-radius:12px;overflow:hidden;border:1px solid var(--line);color:var(--ink)}
 @media(max-width:640px){
-.hdr{padding:16px 12px 12px!important}
+.hdr{padding:12px 12px 10px!important}
 .hdr-row{flex-direction:column!important;align-items:flex-start!important;gap:8px}
 .hdr-row>div:last-child{text-align:left!important}
 h1{font-size:22px!important}
 .tabs-row{gap:6px;padding-bottom:8px}
-.status-chip{align-content:center}
+.status-band{padding:0 10px;margin-top:10px}
+.status-chip{align-content:center;min-height:64px}
 #hdr-slate{flex-basis:100%;text-align:center}
-.tabs-row button{flex:1 0 auto;padding:10px 12px!important;font-size:12px!important;min-height:44px;border-radius:6px;white-space:nowrap}
+.tabs-row button{flex:1 0 auto;height:auto;padding:10px 12px!important;font-size:12px!important;line-height:1.2;min-height:44px;border-radius:6px;white-space:nowrap}
 .prize-row{flex-direction:column!important}
 .st{table-layout:fixed;width:100%}
 .st .best-col{display:none}
@@ -149,7 +151,7 @@ h1{font-size:22px!important}
   --tl-join-fg:#111111;
   --tl-join-accent:#B33A0C;
   --tl-join-border:#E7E1D4;
-  --tl-join-h:36px;
+  --tl-join-h:32px;
   position:absolute;z-index:6;display:flex;align-items:center;flex-wrap:nowrap;gap:6px;box-sizing:border-box;
   width:max-content;max-width:100%;margin:0;padding:3px 3px 3px 12px;
   background:var(--tl-join-bg);color:var(--tl-join-fg);border:1px solid var(--tl-join-border);border-radius:999px;
@@ -187,26 +189,20 @@ h1{font-size:22px!important}
 </head>
 <body>
 <div class="hdr">
- <div class="court-stripe"></div>
  <svg class="hdr-svg" aria-hidden="true" width="190" height="190" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M50 4V96M4 50H96" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M16 16C34 32 34 68 16 84M84 16C66 32 66 68 84 84" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
- <div class="hdr-row" style="display:flex;justify-content:space-between;align-items:flex-end;position:relative;padding-top:22px">
+ <div class="hdr-row" style="display:flex;justify-content:space-between;align-items:flex-end;position:relative">
   <div>
-   <a class="hub-link" href="https://playteamleague.com">← All Leagues</a>
-   <div class="mark fine" style="margin-bottom:6px">PLAY</div>
-   <h1 style="color:var(--on-dark);font-size:36px;font-weight:700;margin:0;letter-spacing:1px;text-transform:uppercase;font-family:'Oswald','Arial Narrow',sans-serif;line-height:1.05">NBA Team League <span class="mark" style="margin-left:4px">2026-27</span></h1>
+   <a class="tl-hub" href="https://playteamleague.com">← All Leagues</a>
+   <div class="play-mark">PLAY</div>
+   <h1 style="color:var(--on-dark);font-size:28px;font-weight:700;margin:0;letter-spacing:1px;text-transform:uppercase;font-family:'Oswald','Arial Narrow',sans-serif;line-height:1.1">NBA Team League <span class="mark" style="margin-left:4px">2026-27</span></h1>
   </div>
   <div style="color:var(--on-dark);text-align:right">
    <div class="fine" style="font-weight:800;letter-spacing:.04em">Defending champ · Gainzy</div>
-   <div class="fine" style="margin-top:2px"><span id="hdr-phase">Est. 2024</span> <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--on-dark-accent);margin-left:6px"></span> <span id="hdr-live" class="badge" style="color:var(--on-dark)" hidden>LIVE</span></div>
+   <div class="fine" style="margin-top:2px"><span id="hdr-phase">Est. 2024</span></div>
    <div id="tl-join-slot"></div>
   </div>
  </div>
  <div class="tabs">
-  <div class="status-chip" id="hdr-chip" data-counter="header" data-games="" data-total="1230" data-phase="checking" data-locked="0">
-   <span class="pill" id="hdr-pill" style="background:var(--leather)">CHECKING</span>
-   <div class="fine" id="hdr-season-line" style="color:var(--ink);font-weight:800;letter-spacing:1px">2026-27 live</div>
-   <div class="fine" id="hdr-slate" style="color:var(--accent);font-weight:800">Checking ESPN</div>
-  </div>
   <div class="tabs-row" role="tablist" aria-label="League sections">
    <button type="button" role="tab" data-tab="standings" class="on" aria-selected="true">Standings</button>
    <button type="button" role="tab" data-tab="rosters" aria-selected="false">Rosters</button>
@@ -215,6 +211,13 @@ h1{font-size:22px!important}
    <button type="button" role="tab" data-tab="history" aria-selected="false">History</button>
    <button type="button" role="tab" data-tab="rules" aria-selected="false">Rules</button>
   </div>
+ </div>
+</div>
+<div class="status-band">
+ <div class="status-chip" id="hdr-chip" data-counter="header" data-games="" data-total="1230" data-phase="checking" data-locked="0">
+  <span class="pill" id="hdr-pill" style="background:var(--leather)">CHECKING</span>
+  <div class="fine" id="hdr-season-line" style="color:var(--ink);font-weight:800;letter-spacing:1px">2026-27 live</div>
+  <div class="fine" id="hdr-slate" style="color:var(--accent);font-weight:800">Checking ESPN</div>
  </div>
 </div>
 <main id="root"></main>

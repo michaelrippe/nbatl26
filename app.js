@@ -352,7 +352,7 @@ function Stk(p){
  return html`<span className="badge stk" style=${{color:w?GR:RD,background:w?"var(--good-bg)":"var(--bad-bg)"}}>${p.v}</span>`;
 }
 function Hd(p){
- return html`<div style=${{background:"var(--bar)",padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+ return html`<div className="sec-bar" style=${{background:"var(--bar)",padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",minHeight:44}}>
   <span className="fine" style=${{color:"var(--on-bar)",fontWeight:800}}>${p.children}</span>
   ${p.r?html`<span className="fine" style=${{color:GA,fontWeight:700}}>${p.r}</span>`:null}
  </div>`;
@@ -911,7 +911,7 @@ function App(){
     </div>
 
     <div className="card" ref=${standingsRef} data-view=${view}>
-     <div style=${{background:"var(--bar)",padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+     <div className="sec-bar" style=${{background:"var(--bar)",padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap",minHeight:44}}>
       <span style=${{color:"var(--on-bar)",fontSize:14,fontWeight:800}}>LEAGUE STANDINGS</span>
       <div style=${{display:"flex",alignItems:"center",gap:8}}>
        <span className="fine" style=${{color:GA,fontWeight:700}}>${view==="pct"?"UNOFFICIAL WIN %":"TOTAL WINS"}</span>
@@ -1175,7 +1175,7 @@ function App(){
 
    ${tab==="rules"?html`<div style=${{animation:"fadeIn .25s"}}>
     <div className="card">
-     <div style=${{background:"var(--bar)",padding:"16px 24px",borderBottom:"4px solid var(--bar-accent)"}}><span style=${{color:"var(--on-bar)",fontSize:16,fontWeight:800,letterSpacing:1}}>OFFICIAL RULES</span></div>
+     <div className="sec-bar" style=${{background:"var(--bar)",padding:"12px 16px",borderBottom:"2px solid var(--bar-accent)",minHeight:44,display:"flex",alignItems:"center"}}><span style=${{color:"var(--on-bar)",fontSize:14,fontWeight:800,letterSpacing:1}}>OFFICIAL RULES</span></div>
      <div style=${{padding:"22px 20px"}}>
       <div style=${{fontSize:24,fontWeight:700,fontFamily:"'Oswald','Arial Narrow',sans-serif",marginBottom:14}}>WINS ARE ALL THAT MATTER</div>
       ${[
