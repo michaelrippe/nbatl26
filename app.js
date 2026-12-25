@@ -1,5 +1,5 @@
 /* 2026-27 regular season. ESPN's season year is the year the season ends. */
-var ESPN_URL="https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?season=2027&seasontype=2";
+var ESPN_URL="https://site.web.api.espn.com/apis/v2/sports/basketball/nba/standings?season=2027&seasontype=2";
 var FB_URL="https://mlbtl26-default-rtdb.firebaseio.com/nbatl26/game.json";
 /* Public web config for Firebase Auth only. Replace ADMIN_UID with Michael's uid from Authentication → Users. */
 var FB_AUTH={apiKey:"AIzaSyC8UvEYET3uXzDNHBuOz_PoQj-pLUFEHDs",authDomain:"mlbtl26.firebaseapp.com",projectId:"mlbtl26"};
@@ -496,7 +496,7 @@ function App(){
    var ymd=today.getFullYear()+String(today.getMonth()+1).padStart(2,"0")+String(today.getDate()).padStart(2,"0");
    var dates=CUP_DATES.indexOf(ymd)>=0?CUP_DATES:CUP_DATES.concat([ymd]);
    return Promise.all(dates.map(function(d){
-    return fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+d,{cache:"no-store"})
+    return fetch("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+d,{cache:"no-store"})
      .then(function(r){if(!r.ok)throw new Error("scoreboard");return r.json()})
      .catch(function(){return {events:[]}});
    })).then(function(payloads){
@@ -522,7 +522,7 @@ function App(){
   function fetchScores(){
    var dd=new Date();
    var today=dd.getFullYear()+String(dd.getMonth()+1).padStart(2,"0")+String(dd.getDate()).padStart(2,"0");
-   fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+today)
+   fetch("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+today)
     .then(function(r){return r.json()})
     .then(function(data){
      function side(c){
@@ -582,7 +582,9 @@ function App(){
    var m10=/^(\d+)-(\d+)$/.exec(r.l10||"");
    if(!m10)l10ok=false;else{l10w+=parseInt(m10[1],10);l10l+=parseInt(m10[2],10)}
   });
-  return {tw:tw,tl:tl,pct:(tw+tl)>0?tw/(tw+tl):0,bt:bt,bw:Math.max(0,bw),gp:tw+tl,l10w:l10w,l10l:l10l,l10ok:l10ok};
+  var gp=tw+tl;
+  var pace=gp>0?Math.round(tw/gp*GAMES_PER_TEAM*7):null;
+  return {tw:tw,tl:tl,pct:gp>0?tw/gp:0,bt:bt,bw:Math.max(0,bw),gp:gp,pace:pace,l10w:l10w,l10l:l10l,l10ok:l10ok};
  }
  var ranked=[].concat(mg).map(function(m){return Object.assign({},m,{s:stats(m)})}).sort(function(a,b){return b.s.tw-a.s.tw||b.s.bw-a.s.bw||a.name.localeCompare(b.name)});
  var liveMgrs=dmg.map(function(name,i){return {name:name||MNAMES[i]||"",teams:dpk[i]||[]}});
@@ -813,19 +815,14 @@ function App(){
    if(badge[0]==="LIVE")liveEl.removeAttribute("hidden");
    else liveEl.setAttribute("hidden","");
   }
-  var chip=document.getElementById("hdr-chip");
-  if(chip){
-   chip.setAttribute("data-games",gamesPlayed==null?"":String(gamesPlayed));
-   chip.setAttribute("data-phase",src.phase||"");
-   chip.setAttribute("data-locked",locked?"1":"0");
-  }
-  var pill=document.getElementById("hdr-pill");
-  if(pill){pill.textContent=badge[0];pill.style.background=badge[1];}
-  var seasonEl=document.getElementById("hdr-season-line");
-  if(seasonEl)seasonEl.textContent=seasonLine;
-  var slateEl=document.getElementById("hdr-slate");
-  if(slateEl)slateEl.textContent=slateLine;
  });
+ var stripPct=trusted?Math.round(pct):0;
+ var stripWhen=src.at?("Updated "+new Date(src.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})):(src.error?"No update":"Checking ESPN");
+ var strip=html`<div className="status-strip" id="hdr-chip" data-counter="progress" data-games=${gamesPlayed==null?"":String(gamesPlayed)} data-total="1230" data-phase=${src.phase||""} data-locked=${locked?"1":"0"}>
+  <div className="status-strip-left"><span className=${"status-dot"+(badge[0]==="LIVE"?" live":"")} aria-hidden="true"></span><span>${badge[0]}</span><span>· 2026–27</span></div>
+  <div className="status-strip-mid"><div className="status-track" aria-hidden="true"><span style=${{width:stripPct+"%"}}></span></div><span className="status-pct">${stripPct}%</span></div>
+  <div className="status-strip-right">${stripWhen}</div>
+ </div>`;
  if(!roster||!tickReady)return html`<div><div key="loading" className="floor-note" style=${{margin:"18px auto",maxWidth:420,fontSize:18}}>Loading draft…</div></div>`;
 
  return html`<div>
@@ -848,6 +845,7 @@ function App(){
    </span>`;
    })}
   </div></div>`:null}
+  ${strip}
 
   <div className="sheet">
     <div className="fine" style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}>
@@ -880,28 +878,6 @@ function App(){
    </div>`:null}
 
    ${tab==="standings"?html`<div style=${{animation:"fadeIn .25s"}}>
-    <div data-counter="progress" data-games=${gamesPlayed==null?"":String(gamesPlayed)} data-total="1230" style=${{marginBottom:16,background:"var(--paper)",borderRadius:10,padding:"16px 20px",border:"1px solid var(--line)"}}>
-     <div style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:10,flexWrap:"wrap"}}>
-      <div className="fine" style=${{fontWeight:800,color:N,letterSpacing:1}}>SEASON PROGRESS</div>
-      <div className="fine" style=${{color:GY,fontWeight:700}}>${locked?"2026-27 Season Final · ":""}${slateLine}</div>
-     </div>
-     <div style=${{background:"var(--line)",borderRadius:20,height:12,overflow:"hidden"}}>
-      <div style=${{background:trusted?"linear-gradient(90deg,"+GR+","+G+")":"var(--line)",height:"100%",borderRadius:20,width:(trusted?Math.max(pct>0?1:0,pct):0)+"%",transition:"width .4s ease"}}></div>
-     </div>
-     <div className="fine" style=${{display:"flex",justifyContent:"space-between",marginTop:6,color:GY,fontWeight:700}}>
-      <span>Oct 20</span><span style=${{color:trusted?GR:GY}}>${trusted?Math.round(pct)+"%":"0%"}</span><span>Apr 11</span>
-     </div>
-    </div>
-
-    <div style=${{fontSize:12,fontWeight:800,color:N,letterSpacing:1,marginBottom:8}}>PRIZE POOL · $300 · 2026-27</div>
-    <div className="prize-row" style=${{display:"flex",gap:12,marginBottom:16,flexWrap:"wrap"}}>
-     ${[["Reg Season","$150","$50 entry"],["NBA Cup","$75","$25 entry"],["NBA Finals","$75","$25 entry"]].map(function(x){return html`<div key=${x[0]} className="glass" style=${{flex:1,minWidth:180,borderRadius:10,padding:"16px 20px"}}>
-      <div className="fine" style=${{color:GY,fontWeight:700,letterSpacing:1,textTransform:"uppercase"}}>${x[0]}</div>
-      <div style=${{fontSize:28,fontWeight:700,color:N,fontFamily:"'Oswald','Arial Narrow',sans-serif",marginTop:4}}>${x[1]}</div>
-      <div className="fine" style=${{color:GY,marginTop:2}}>${x[2]}</div>
-     </div>`})}
-    </div>
-
     <div style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8,flexWrap:"wrap"}}>
      <div className="view-toggle" role="group" aria-label="Standings stat">
       <button type="button" className=${view==="wins"?"on":""} aria-pressed=${view==="wins"?"true":"false"} onClick=${function(){setView("wins")}}>Total wins</button>
@@ -922,7 +898,7 @@ function App(){
      <div style=${{overflowX:"auto"}}>
       <table className="st" style=${{width:"100%"}}>
        <thead><tr style=${{background:LN}}>
-        ${["RK","MOVE","MANAGER",view==="pct"?"WIN %":"WINS","GB","BEST TEAM"].map(function(h,idx){return html`<th key=${h+idx} className=${h==="BEST TEAM"?"fine best-col":"fine"} style=${{padding:"10px 12px",fontWeight:800,color:(h==="WINS"||h==="WIN %")?GR:N,letterSpacing:"0.04em",textAlign:(h==="MANAGER"||h==="BEST TEAM")?"left":"center"}}>${h==="MOVE"?html`<span className="sr-only">Move</span>`:h}</th>`})}
+        ${["RK","MOVE","MANAGER",view==="pct"?"WIN %":"WINS","GB","PACE","BEST TEAM"].map(function(h,idx){return html`<th key=${h+idx} className=${h==="BEST TEAM"?"fine best-col":h==="PACE"?"fine pace-col":"fine"} style=${{padding:"10px 12px",fontWeight:800,color:(h==="WINS"||h==="WIN %")?GR:h==="PACE"?G:N,letterSpacing:"0.04em",textAlign:(h==="MANAGER"||h==="BEST TEAM")?"left":"center"}}>${h==="MOVE"?html`<span className="sr-only">Move</span>`:h}</th>`})}
        </tr></thead>
        <tbody>
         ${dR.map(function(m,i){
@@ -944,6 +920,7 @@ function App(){
           </td>
           <td style=${{textAlign:"center",fontWeight:800,fontSize:view==="pct"?18:24,color:GR,fontFamily:"'Oswald','Arial Narrow',sans-serif"}}>${stat}</td>
           <td style=${{textAlign:"center",color:typeof gb==="number"?RD:GY,fontWeight:800,fontSize:15}}>${trusted?gb:"—"}</td>
+          <td className="pace-col" style=${{textAlign:"center",fontWeight:800,fontSize:16,color:G,fontFamily:"'Oswald','Arial Narrow',sans-serif"}}>${trusted&&m.s.pace!=null?m.s.pace:"—"}</td>
           <td className="best-col" style=${{textAlign:"center",fontSize:13,fontWeight:600,color:N}}>${m.s.bt&&trusted?html`<${Tm} name=${m.s.bt} sz=${16} /> ${m.s.bw}W <${Stk} v=${recOf(m.s.bt).stk} />`:""}</td>
          </tr>`;
         })}
@@ -1174,6 +1151,14 @@ function App(){
    </div>`:null}
 
    ${tab==="rules"?html`<div style=${{animation:"fadeIn .25s"}}>
+    <div style=${{fontSize:12,fontWeight:800,color:N,letterSpacing:1,marginBottom:8}}>PRIZE POOL · $300 · 2026-27</div>
+    <div className="prize-row" style=${{display:"flex",gap:12,marginBottom:16,flexWrap:"wrap"}}>
+     ${[["Reg Season","$150","$50 entry"],["NBA Cup","$75","$25 entry"],["NBA Finals","$75","$25 entry"]].map(function(x){return html`<div key=${x[0]} className="glass" style=${{flex:1,minWidth:180,borderRadius:10,padding:"16px 20px"}}>
+      <div className="fine" style=${{color:GY,fontWeight:700,letterSpacing:1,textTransform:"uppercase"}}>${x[0]}</div>
+      <div style=${{fontSize:28,fontWeight:700,color:N,fontFamily:"'Oswald','Arial Narrow',sans-serif",marginTop:4}}>${x[1]}</div>
+      <div className="fine" style=${{color:GY,marginTop:2}}>${x[2]}</div>
+     </div>`})}
+    </div>
     <div className="card">
      <div className="sec-bar" style=${{background:"var(--bar)",padding:"12px 16px",borderBottom:"2px solid var(--bar-accent)",minHeight:44,display:"flex",alignItems:"center"}}><span style=${{color:"var(--on-bar)",fontSize:14,fontWeight:800,letterSpacing:1}}>OFFICIAL RULES</span></div>
      <div style=${{padding:"22px 20px"}}>

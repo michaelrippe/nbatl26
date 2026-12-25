@@ -63,8 +63,14 @@ table{border-collapse:collapse}
 @keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 .hdr{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--header) 0%,var(--header-2) 55%,var(--header) 100%);padding:0 32px 0;border-bottom:2px solid var(--on-dark-accent);color:var(--on-dark)}
 .mark{display:inline-block;background:var(--accent-fill);color:var(--on-fill);font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:4px}
-.status-band{max-width:1100px;margin:12px auto 0;padding:0 16px}
-.status-chip{margin:0;background:var(--paper);color:var(--ink);border-radius:6px;padding:8px 16px;display:flex;justify-content:center;align-items:center;gap:12px;border:1px solid var(--sheet-edge);border-left:5px solid var(--on-dark-accent);border-right:5px solid var(--on-dark-accent);flex-wrap:wrap;position:relative;min-height:40px}
+.status-strip{height:36px;max-width:1100px;margin:10px auto 0;padding:0 12px;display:flex;align-items:center;gap:12px;background:var(--paper);color:var(--ink);border:1px solid var(--sheet-edge);border-radius:6px;box-sizing:border-box}
+.status-strip-left,.status-strip-right{flex:none;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;white-space:nowrap}
+.status-strip-mid{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.status-track{flex:1;min-width:48px;height:4px;background:rgba(17,17,17,.16);border-radius:99px;overflow:hidden}
+.status-track>span{display:block;height:100%;background:var(--accent-fill);border-radius:99px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent-fill);flex:none}
+.status-dot.live{background:var(--good);animation:pulse 2s infinite}
+.status-pct{font-size:12px;font-weight:800;min-width:2.6em;text-align:right}
 .sheet{max-width:1100px;margin:12px auto 16px;padding:16px;background:var(--sheet);color:var(--ink);border-radius:14px;box-shadow:0 8px 30px rgba(40,18,6,0.35);border:2px solid var(--sheet-edge)}
 .floor-note{max-width:1100px;margin:0 auto 16px;background:var(--sheet);color:var(--ink);border:2px solid var(--sheet-edge);border-radius:12px;text-align:center;padding:12px 14px;font-size:12px;font-weight:700}
 .hdr-svg{position:absolute;right:-10px;top:-40px;opacity:.14;pointer-events:none}
@@ -123,14 +129,19 @@ table{border-collapse:collapse}
 .hdr-row>div:last-child{text-align:left!important}
 h1{font-size:22px!important}
 .tabs-row{gap:6px;padding-bottom:8px}
-.status-band{padding:0 10px;margin-top:10px}
-.status-chip{align-content:center;min-height:64px}
-#hdr-slate{flex-basis:100%;text-align:center}
+.status-strip{margin:8px 10px 0;gap:8px;padding:0 8px}
+.status-strip-right{font-size:11px}
 .tabs-row button{flex:1 0 auto;height:auto;padding:10px 12px!important;font-size:12px!important;line-height:1.2;min-height:44px;border-radius:6px;white-space:nowrap}
 .prize-row{flex-direction:column!important}
 .st{table-layout:fixed;width:100%}
 .st .best-col{display:none}
-.st th,.st td{padding:8px 4px!important}
+.st th,.st td{padding:8px 2px!important}
+.st th:nth-child(1),.st td:nth-child(1){width:28px}
+.st th:nth-child(2),.st td:nth-child(2){width:26px}
+.st th:nth-child(4),.st td:nth-child(4){width:46px}
+.st th:nth-child(5),.st td:nth-child(5){width:32px}
+.st th:nth-child(6),.st td:nth-child(6){width:42px}
+.st th{letter-spacing:0!important;font-size:10px!important}
 .fine{font-size:12px!important}
 .badge{font-size:10px!important}
 .roster-grid,.division-grid,.cup-grid,.two{grid-template-columns:1fr!important}
@@ -143,6 +154,7 @@ h1{font-size:22px!important}
 .ticker-track{animation:none!important}
 .ticker-wrap{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
 .gold-row{animation:none}
+.status-dot.live{animation:none}
 }
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* TL-JOIN-BAR START */
@@ -211,13 +223,6 @@ h1{font-size:22px!important}
    <button type="button" role="tab" data-tab="history" aria-selected="false">History</button>
    <button type="button" role="tab" data-tab="rules" aria-selected="false">Rules</button>
   </div>
- </div>
-</div>
-<div class="status-band">
- <div class="status-chip" id="hdr-chip" data-counter="header" data-games="" data-total="1230" data-phase="checking" data-locked="0">
-  <span class="pill" id="hdr-pill" style="background:var(--leather)">CHECKING</span>
-  <div class="fine" id="hdr-season-line" style="color:var(--ink);font-weight:800;letter-spacing:1px">2026-27 live</div>
-  <div class="fine" id="hdr-slate" style="color:var(--accent);font-weight:800">Checking ESPN</div>
  </div>
 </div>
 <main id="root"></main>
