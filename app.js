@@ -404,8 +404,11 @@ function App(){
  var shareCaption=capState[0],setShareCaption=capState[1];
  var moveState=React.useState(null);
  var moveBase=moveState[0],setMoveBase=moveState[1];
- var tickState=React.useState([]);
- var ticker=tickState[0],setTicker=tickState[1];
+ var tickState=React.useState({games:[],label:"",day:"today"});
+ var tick=tickState[0],setTick=tickState[1];
+ var ticker=tick.games||[];
+ var rootState=React.useState("");
+ var rootMgr=rootState[0],setRootMgr=rootState[1];
  var tickReadyState=React.useState(false);
  var tickReady=tickReadyState[0],setTickReady=tickReadyState[1];
  var tickTrack=React.useRef(null);
@@ -522,30 +525,60 @@ function App(){
  },[tab]);
 
  React.useEffect(function(){
+  function ymdOf(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")}
+  function shiftDay(base,delta){return new Date(base.getFullYear(),base.getMonth(),base.getDate()+delta)}
+  function kickoffCT(iso){
+   var d=new Date(iso);
+   if(isNaN(d.getTime()))return "";
+   return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Chicago"})+" CT";
+  }
+  function side(c){
+   var team=c&&c.team||{};
+   var abbr=(team.abbreviation||"").toUpperCase();
+   var name=BY_ABBR[abbr]||team.shortDisplayName||team.displayName||abbr;
+   if(BY_ABBR[abbr])noteLogo(BY_ABBR[abbr],team);
+   return {name:name,logo:feedLogo(team)||combinerLogo(abbr||name),score:c&&c.score!=null?scoreOf(c.score):""};
+  }
+  function parseGames(data){
+   return (data&&data.events||[]).map(function(ev){
+    var c=ev.competitions&&ev.competitions[0];if(!c)return null;
+    var away=(c.competitors||[]).filter(function(t){return t.homeAway==="away"})[0];
+    var home=(c.competitors||[]).filter(function(t){return t.homeAway==="home"})[0];
+    if(!away||!home)return null;
+    var type=ev.status&&ev.status.type||{};
+    var state=type.state||"pre";
+    var a=side(away),h=side(home);
+    var status=state==="pre"?kickoffCT(ev.date||c.date):(type.shortDetail||type.detail||"");
+    return {id:String(ev.id||a.name+h.name),awayName:a.name,awayLogo:a.logo,awayScore:state==="pre"?"":a.score,homeName:h.name,homeLogo:h.logo,homeScore:state==="pre"?"":h.score,status:status,state:state,live:state==="in"};
+   }).filter(Boolean);
+  }
+  function fetchDay(ymd){
+   return fetch("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+ymd).then(function(r){return r.json()}).then(parseGames);
+  }
+  function monthDay(d){return d.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/Chicago"}).toUpperCase()}
   function fetchScores(){
-   var dd=new Date();
-   var today=dd.getFullYear()+String(dd.getMonth()+1).padStart(2,"0")+String(dd.getDate()).padStart(2,"0");
-   fetch("https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates="+today)
-    .then(function(r){return r.json()})
-    .then(function(data){
-     function side(c){
-      var team=c&&c.team||{};
-      var abbr=(team.abbreviation||"").toUpperCase();
-      var name=BY_ABBR[abbr]||team.shortDisplayName||team.displayName||abbr;
-      if(BY_ABBR[abbr])noteLogo(BY_ABBR[abbr],team);
-      return {name:name,logo:feedLogo(team)||combinerLogo(abbr||name),score:c?scoreOf(c.score):""};
-     }
-     var scores=(data&&data.events||[]).map(function(ev){
-      var c=ev.competitions&&ev.competitions[0];if(!c)return null;
-      var away=(c.competitors||[]).filter(function(t){return t.homeAway==="away"})[0];
-      var home=(c.competitors||[]).filter(function(t){return t.homeAway==="home"})[0];
-      var st=ev.status&&ev.status.type?ev.status.type.shortDetail:"";
-      var a=side(away),h=side(home);
-      return {awayName:a.name,awayLogo:a.logo,awayScore:a.score,homeName:h.name,homeLogo:h.logo,homeScore:h.score,status:st,live:!!(ev.status&&ev.status.type&&ev.status.type.state==="in")};
-     }).filter(Boolean);
-     setTicker(scores);
-     setTickReady(true);
-    }).catch(function(){setTickReady(true);});
+   var today=new Date();
+   fetchDay(ymdOf(today)).then(function(games){
+    if(games.length){setTick({games:games,label:"",day:"today"});setTickReady(true);return}
+    function ahead(n){
+     if(n>7)return back(1);
+     var d=shiftDay(today,n);
+     return fetchDay(ymdOf(d)).then(function(next){
+      if(next.length){setTick({games:next,label:"NEXT UP · "+monthDay(d),day:"next"});setTickReady(true);return}
+      return ahead(n+1);
+     });
+    }
+    function back(n){
+     if(n>4){setTick({games:[],label:"",day:"today"});setTickReady(true);return}
+     var d=shiftDay(today,-n);
+     return fetchDay(ymdOf(d)).then(function(prev){
+      var finals=prev.filter(function(g){return g.state==="post"});
+      if(finals.length){setTick({games:finals,label:"RECENT FINALS",day:"recent"});setTickReady(true);return}
+      return back(n+1);
+     });
+    }
+    return ahead(1);
+   }).catch(function(){setTickReady(true)});
   }
   fetchScores();
   var id=setInterval(fetchScores,5*60*1000);
@@ -627,6 +660,35 @@ function App(){
   return p-rank;
  }
  function ownerOf(t){var o="";dM.forEach(function(m){if((m.teams||[]).indexOf(t)>=0)o=m.name});return o||"Undrafted"}
+ function dailyWins(name){
+  if(tick.day!=="today")return 0;
+  var n=0;
+  ticker.forEach(function(g){
+   if(g.state!=="post"&&g.state!=="in")return;
+   var aw=Number(g.awayScore),hw=Number(g.homeScore);
+   if(!isFinite(aw)||!isFinite(hw)||aw===hw)return;
+   if(g.state==="in")return;
+   var winner=aw>hw?g.awayName:g.homeName;
+   if(ownerOf(winner)===name)n++;
+  });
+  return n;
+ }
+ function milestonesFor(m){
+  var bg=[];
+  if(!trusted)return bg;
+  if(m.s.tw>=150)bg.push("150 wins");
+  else if(m.s.tw>=100)bg.push("100 wins");
+  else if(m.s.tw>=50)bg.push("50 wins");
+  var bestW=-1,bestT="";
+  dR.forEach(function(x){(x.teams||[]).forEach(function(t){var r=recOf(t);if(r.w>bestW){bestW=r.w;bestT=t}})});
+  if(bestW>0&&(m.teams||[]).indexOf(bestT)>=0)bg.push("Top team · "+bestT);
+  var paceLead=dR.slice().sort(function(a,b){return (b.s.pace||0)-(a.s.pace||0)})[0];
+  if(paceLead&&paceLead.name===m.name&&m.s.pace)bg.push("Pace leader");
+  if(cupModel.winner&&ownerOf(cupModel.winner.name)===m.name)bg.push("Cup champ");
+  var streak=(m.teams||[]).some(function(t){return /^W([3-9]|\d\d)/.test(recOf(t).stk)});
+  if(streak)bg.push("Hot streak");
+  return bg;
+ }
 
  var hot=[],cold=[];
  if(trusted){
@@ -840,25 +902,47 @@ function App(){
  if(!roster)return html`<div><div key="loading" className="floor-note" style=${{margin:"18px auto",maxWidth:420,fontSize:18}}>Loading draft…</div></div>`;
 
  return html`<div>
-  <div className="ticker-slot">${ticker.length?html`<div className=${"ticker-wrap"+(tickPaused?" is-paused":"")} onPointerDown=${function(e){if(e.pointerType==="touch")setTickPaused(true)}} onPointerUp=${function(e){if(e.pointerType==="touch")setTickPaused(false)}} onPointerCancel=${function(){setTickPaused(false)}} onPointerLeave=${function(e){if(e.pointerType==="touch")setTickPaused(false)}}>
+  <div className="ticker-slot">${ticker.length?html`<div className=${"ticker-wrap"+(tickPaused?" is-paused":"")} role="region" aria-label="NBA scores" onPointerDown=${function(e){if(e.pointerType==="touch")setTickPaused(true)}} onPointerUp=${function(e){if(e.pointerType==="touch")setTickPaused(false)}} onPointerCancel=${function(){setTickPaused(false)}} onPointerLeave=${function(e){if(e.pointerType==="touch")setTickPaused(false)}}>
    <div className="ticker-track" ref=${tickTrack}>
-   ${(reduceMotion?ticker:[].concat(ticker,ticker)).map(function(g,i){
-    function mark(teamName){
-     var m=mgrOf(ownerOf(teamName));
-     if(!m)return {fontWeight:800};
-     return {fontWeight:800,background:m.fill,color:m.ink,borderRadius:4,padding:"0 5px",boxShadow:"inset 0 0 0 1px "+m.ink};
+   ${(reduceMotion?[0]:[0,1]).map(function(copy){return html`<span key=${"copy"+copy} style=${{display:"inline-flex",alignItems:"center",gap:28}}>
+   ${tick.label?html`<span className="tick-kicker">${tick.label}</span>`:null}
+   ${ticker.map(function(g,i){
+    var awayOwn=ownerOf(g.awayName), homeOwn=ownerOf(g.homeName);
+    var involved=rootMgr&&(awayOwn===rootMgr||homeOwn===rootMgr);
+    function side(name,logo,score){
+     var own=ownerOf(name);
+     var owned=own&&own!=="Undrafted";
+     return html`<span className="tick-side">
+      <${Logo} name=${name} src=${logo} sz=${20} />
+      ${score!==""&&score!=null?html`<span className="ticker-score">${score}</span>`:null}
+      ${owned?html`<${Crest} name=${own} sz=${16} />`:null}
+     </span>`;
     }
-    var label=g.awayName+" "+g.awayScore+", "+g.homeName+" "+g.homeScore+(g.status?", "+g.status:"");
-    return html`<span key=${i} className="ticker-game fine" role="group" aria-label=${label}>
-    <${Logo} name=${g.awayName} src=${g.awayLogo} sz=${20} />
-    <span className="ticker-score" style=${mark(g.awayName)}>${g.awayScore}</span>
-    <span aria-hidden="true">–</span>
-    <span className="ticker-score" style=${mark(g.homeName)}>${g.homeScore}</span>
-    <${Logo} name=${g.homeName} src=${g.homeLogo} sz=${20} />
-    <span className=${"badge"+(g.live?" ticker-item live":"")} style=${{marginLeft:4}}>${g.status||""}</span>
-   </span>`;
+    var label=g.awayName+(g.awayScore!==""?" "+g.awayScore:"")+" at "+g.homeName+(g.homeScore!==""?" "+g.homeScore:"")+(g.status?", "+g.status:"");
+    return html`<span key=${g.id+"-"+copy+"-"+i} className=${"ticker-game fine"+(rootMgr?(involved?" is-hot":" is-dim"):"")} role="group" aria-label=${label}>
+     ${side(g.awayName,g.awayLogo,g.awayScore)}
+     <span aria-hidden="true">@</span>
+     ${side(g.homeName,g.homeLogo,g.homeScore)}
+     <span className=${"badge"+(g.live?" ticker-item live":"")} style=${{marginLeft:4}}>${g.status||""}</span>
+    </span>`;
    })}
+   </span>`})}
   </div></div>`:null}</div>
+  <div className="mgr-filter" role="group" aria-label="Filter by manager">
+   <button type="button" className=${rootMgr?"":"on"} aria-pressed=${rootMgr?"false":"true"} onClick=${function(){setRootMgr("")}}>All</button>
+   ${dR.map(function(m){return html`<button type="button" key=${m.name} className=${rootMgr===m.name?"on":""} aria-pressed=${rootMgr===m.name?"true":"false"} onClick=${function(){setRootMgr(m.name)}}><${Crest} name=${m.name} sz=${16} /> ${m.name}</button>`})}
+  </div>
+  ${rootMgr?html`<div className="root-bar">
+   <h2>Today's Games for ${rootMgr}</h2>
+   ${ticker.filter(function(g){return ownerOf(g.awayName)===rootMgr||ownerOf(g.homeName)===rootMgr}).map(function(g){
+    var mine=ownerOf(g.awayName)===rootMgr?g.awayName:g.homeName;
+    var opp=mine===g.awayName?g.homeName:g.awayName;
+    var score=g.state==="pre"?g.status:(g.awayScore+"–"+g.homeScore+(g.status?" · "+g.status:""));
+    return html`<div className="root-game" key=${g.id}><span>${mine} vs ${opp}</span><span>${score}</span></div>`;
+   })}
+   ${!ticker.some(function(g){return ownerOf(g.awayName)===rootMgr||ownerOf(g.homeName)===rootMgr})?html`<div className="fine" style=${{color:GY}}>No games on this slate.</div>`:null}
+   <button type="button" className="sync-btn" style=${{marginTop:6}} onClick=${function(){setRootMgr("")}}>All</button>
+  </div>`:null}
 
   <div className="sheet">
     <div className="fine" style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}>
@@ -911,34 +995,42 @@ function App(){
      <div style=${{overflowX:"auto"}}>
       <table className="st" style=${{width:"100%"}}>
        <thead><tr style=${{background:LN}}>
-        ${["RK","MOVE","MANAGER",view==="pct"?"WIN %":"WINS","GB","PACE","BEST TEAM"].map(function(h,idx){return html`<th key=${h+idx} className=${h==="BEST TEAM"?"best-col":h==="PACE"?"pace-col":h==="MOVE"?"move-col":h==="GB"?"gb-col":""} style=${{padding:"8px 10px",fontWeight:800,color:(h==="WINS"||h==="WIN %")?GR:h==="PACE"?G:N,textAlign:(h==="MANAGER"||h==="BEST TEAM")?"left":"center"}}>${h==="MOVE"?html`<span className="sr-only">Move</span>`:h==="RK"?html`<span><span className="desk-only">RK</span><span className="mob-only">#</span></span>`:h==="MANAGER"?html`<span><span className="desk-only">MANAGER</span><span className="mob-only">MGR</span></span>`:h}</th>`})}
+        ${["#","MGR","MOVE",view==="pct"?"WIN %":"WINS","PACE","GB"].map(function(h){return html`<th key=${h} className=${h==="#"?"rank-col":h==="MGR"?"mgr-col":h==="MOVE"?"move-col":h==="PACE"?"pace-col":h==="GB"?"gb-col":"wins-col"} style=${{padding:"8px 10px",fontWeight:800,color:(h==="WINS"||h==="WIN %")?GR:h==="PACE"?G:N,textAlign:h==="MGR"?"left":"center"}}>${h}</th>`})}
        </tr></thead>
        <tbody>
         ${dR.map(function(m,i){
          var gb=ranks[i]===1?"—":(top-m.s.tw);
          var mv=getMv(m.name,i+1);
-         var mvE=mv===null?"":mv>0?html`<span className="badge mu">▲${mv}</span>`:mv<0?html`<span className="badge md">▼${Math.abs(mv)}</span>`:html`<span className="badge ms">–</span>`;
+         var mvE=mv>0?html`<span className="badge mu">▲${mv}</span>`:mv<0?html`<span className="badge md">▼${Math.abs(mv)}</span>`:html`<span className="badge ms">—</span>`;
          var tied=ranks.filter(function(r){return r===ranks[i]}).length>1;
          var stat=trusted?(view==="pct"?(m.s.gp?((m.s.pct*100).toFixed(1)+"%"):"—" ):String(m.s.tw)):"—";
+         var plus=trusted?dailyWins(m.name):0;
          return html`<tr key=${m.name||i} className=${ranks[i]===1&&m.s.tw>0?"gold-row":""} data-mgr=${m.name} data-wins=${trusted?m.s.tw:""} data-best=${trusted?m.s.bw:""} style=${{background:ranks[i]===1?LG:i%2===0?"var(--paper)":"var(--card)"}}>
-          <td style=${{padding:"6px 10px",textAlign:"center",fontWeight:800,fontSize:16,color:ranks[i]===1?G:N}}>${tied?"T"+ranks[i]:ranks[i]}</td>
-          <td className="move-col" style=${{textAlign:"center",padding:"4px 2px"}}>${mvE}</td>
-          <td style=${{padding:"6px 10px",fontWeight:700,fontSize:14,color:N}}>
+          <td className="rank-col" style=${{padding:"6px 10px",textAlign:"center",fontWeight:800,fontSize:16,color:ranks[i]===1?G:N}}>${tied?"T"+ranks[i]:ranks[i]}</td>
+          <td className="mgr-col" style=${{padding:"6px 10px",fontWeight:700,fontSize:14,color:N}}>
            <span style=${{display:"inline-flex",alignItems:"center",gap:8}}>
-            <${Crest} name=${m.name} sz=${22} />
+            <${Crest} name=${m.name} sz=${18} />
             <span>${m.name||"—"}${m.name==="Gainzy"?" 👑":""}</span>
-            <span className="fine desk-only" style=${{color:GY,fontWeight:600}}>${trusted?m.s.tw+"-"+m.s.tl:""}</span>
            </span>
-           <div className="fine mob-record" style=${{color:GY,marginTop:1}}>${trusted?m.s.tw+"-"+m.s.tl:""}${m.s.bt?html` · <${Tm} name=${m.s.bt} sz=${14} /> ${m.s.bw}W`:""}</div>
           </td>
-          <td style=${{textAlign:"center",fontWeight:800,fontSize:view==="pct"?16:20,color:GR}}>${stat}</td>
-          <td className="gb-col" style=${{textAlign:"center",color:typeof gb==="number"?RD:GY,fontWeight:800,fontSize:14}}>${trusted?gb:"—"}</td>
+          <td className="move-col" style=${{textAlign:"center",padding:"4px 2px"}}>${mvE}</td>
+          <td className="wins-col" style=${{textAlign:"center",fontWeight:800,fontSize:view==="pct"?16:20,color:GR}}>${stat}${plus?html`<span className="win-pill">+${plus}</span>`:null}</td>
           <td className="pace-col" style=${{textAlign:"center",fontWeight:800,fontSize:16,color:G}}>${trusted&&m.s.pace!=null?m.s.pace:"—"}</td>
-          <td className="best-col" style=${{textAlign:"center",fontSize:13,fontWeight:600,color:N}}>${m.s.bt&&trusted?html`<${Tm} name=${m.s.bt} sz=${16} /> ${m.s.bw}W <${Stk} v=${recOf(m.s.bt).stk} />`:""}</td>
+          <td className="gb-col" style=${{textAlign:"center",color:typeof gb==="number"?RD:GY,fontWeight:800,fontSize:14}}>${trusted?gb:"—"}</td>
          </tr>`;
         })}
        </tbody>
       </table>
+     </div>
+    </div>
+
+    <div className="card" style=${{marginTop:12}}>
+     <div className="sec-bar" style=${{background:"var(--bar)",padding:"10px 16px",minHeight:40,display:"flex",alignItems:"center"}}><span style=${{color:"var(--on-bar)",fontSize:13,fontWeight:800}}>MILESTONE BADGES</span></div>
+     <div style=${{padding:"10px 16px"}}>
+      ${dR.map(function(m){var badges=milestonesFor(m);return html`<div key=${m.name} style=${{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center",padding:"6px 0",borderBottom:"1px solid var(--line)"}}>
+       <span style=${{display:"inline-flex",alignItems:"center",gap:6,fontWeight:800}}><${Crest} name=${m.name} sz=${18} /> ${m.name}</span>
+       <span style=${{display:"flex",gap:4,flexWrap:"wrap",justifyContent:"flex-end"}}>${badges.length?badges.map(function(b){return html`<span className="badge chip" key=${b}>${b}</span>`}):html`<span className="fine" style=${{color:GY}}>None yet</span>`}</span>
+      </div>`})}
      </div>
     </div>
 
@@ -1211,7 +1303,7 @@ function App(){
     </div>
    </div>`:null}
   </div>
-  <div className="floor-note">NBA Team League 2026-27 · Est. 2024 · Defending Champ: Gainzy</div>
+  <div className="floor-note">Team League · playteamleague.com · Live via ESPN</div>
  </div>`;
 }
 window.__nbatl={parseStandings:parseStandings,seasonLocked:seasonLocked,afterApr11:afterApr11,allPlayed82:allPlayed82,buildCup:buildCup,parseCupPayloads:parseCupPayloads,teamGames:teamGames,TOTAL_GAMES:TOTAL_GAMES,ESPN_URL:ESPN_URL};

@@ -51,7 +51,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
 .tl-hub{display:inline-flex;align-items:center;min-height:24px;margin:0 0 6px;color:var(--on-dark);font-family:'Libre Franklin',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:600;letter-spacing:.02em;line-height:1;text-decoration:none;white-space:nowrap}
 .tl-hub:hover,.tl-hub:focus-visible{color:var(--on-dark-accent)}
 .play-mark{display:block;width:fit-content;margin:0 0 6px;padding:3px 9px;border-radius:4px;background:#ff4f00;color:#111111;font-size:12px;font-weight:800;letter-spacing:.08em;line-height:1.2;text-transform:uppercase}
-h1{font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:28px;line-height:1.1;letter-spacing:0;text-transform:none}
+h1{font-family:'Playfair Display',Georgia,serif;font-weight:900;font-size:28px;line-height:1.1;letter-spacing:0;text-transform:none;color:#ffffff}
+.season-year{color:var(--on-dark-accent);font-family:'Libre Franklin',-apple-system,BlinkMacSystemFont,sans-serif;font-weight:800;font-size:18px;margin-left:8px}
 button{cursor:pointer;font-family:inherit}
 button:active{transform:scale(0.97)}
 input,select{font-family:inherit;font-size:16px}
@@ -89,15 +90,28 @@ table{border-collapse:collapse}
 .ticker-wrap:hover .ticker-track,.ticker-wrap:focus-within .ticker-track,.ticker-wrap.is-paused .ticker-track{animation-play-state:paused}
 .ticker-track{display:flex;gap:32px;white-space:nowrap;animation:tickerScroll 80s linear infinite;width:max-content}
 .ticker-game{display:inline-flex;align-items:center;gap:6px;color:var(--on-dark);font-weight:700}
+.ticker-game.is-dim{opacity:.38}
+.ticker-game.is-hot{outline:1px solid var(--on-dark-accent);border-radius:6px;padding:2px 6px}
+.tick-side{display:inline-flex;align-items:center;gap:4px}
+.tick-kicker{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--on-dark)}
 .ticker-score{font-weight:800;border-radius:4px;padding:0 5px;line-height:1.4}
+.mgr-filter{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 20px 0;max-width:1100px;margin:0 auto}
+.mgr-filter::-webkit-scrollbar{display:none}
+.mgr-filter button{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--sheet-edge);border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:800;white-space:nowrap}
+.mgr-filter button.on{background:var(--header);color:#fff;border-color:var(--header)}
+.root-bar{max-width:1100px;margin:10px auto 0;padding:10px 20px;background:#fff;border:1px solid var(--sheet-edge);border-radius:8px}
+.root-bar h2{font-size:13px;font-weight:800;margin:0 0 6px}
+.root-game{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;padding:4px 0}
+.win-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--good-bg);color:var(--good);font-size:11px;font-weight:800;vertical-align:middle}
 .ticker-item{color:var(--on-dark);font-weight:700}
 .ticker-item.live{color:var(--live)}
-.tabs-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;position:relative}
+.tabs-row{display:flex;flex-wrap:nowrap;gap:4px;margin-top:10px;position:relative;overflow-x:auto;scrollbar-width:none}
+.tabs-row::-webkit-scrollbar{display:none}
 .tabs-row button{background:transparent;color:var(--on-dark);border:none;border-top:3px solid transparent;height:32px;padding:0 16px;font-family:'Libre Franklin',-apple-system,BlinkMacSystemFont,sans-serif;font-size:12px;font-weight:800;letter-spacing:.04em;line-height:29px;text-transform:uppercase;border-radius:6px 6px 0 0}
 .tabs-row button.on{background:var(--paper);color:var(--ink);border-top-color:var(--on-dark-accent)}
 .share-btn,.sync-btn,.retry-btn{min-height:44px;min-width:44px;border:none;border-radius:6px;padding:10px 14px;font-size:12px;font-weight:800;letter-spacing:.04em;line-height:1}
 .share-btn{background:var(--accent-fill);color:var(--on-fill)}
-.sync-btn{background:var(--bar);color:var(--on-bar);border:1px solid var(--on-dark-accent)}
+.sync-btn{background:transparent;color:var(--muted);border:1px solid var(--sheet-edge);min-height:32px;min-width:0;padding:6px 10px;font-weight:700}
 .sync-btn:disabled{background:var(--line);color:var(--muted)}
 .retry-btn{background:var(--bar);color:var(--on-bar);border:1px solid var(--on-dark-accent)}
 .alert{background:var(--paper-2);border:1px solid var(--accent);border-radius:8px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--ink)}
@@ -128,6 +142,8 @@ table{border-collapse:collapse}
 .st th{font-family:'Libre Franklin',-apple-system,BlinkMacSystemFont,sans-serif;font-size:11px!important;font-weight:800;text-transform:uppercase;letter-spacing:0.06em!important}
 .st tbody tr{height:54px}
 .st td{padding-top:6px;padding-bottom:6px}
+.st .wins-col{white-space:nowrap}
+.st .crest{width:20px!important;height:23px!important}
 .mob-only{display:none}
 .mob-record{display:none}
 th{font-family:'Libre Franklin',-apple-system,BlinkMacSystemFont,sans-serif;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em}
@@ -136,21 +152,22 @@ th{font-family:'Libre Franklin',-apple-system,BlinkMacSystemFont,sans-serif;font
 .hdr-row{flex-direction:column!important;align-items:flex-start!important;gap:8px}
 .hdr-row>div:last-child{text-align:left!important}
 h1{font-size:22px!important}
-.tabs-row{gap:6px;padding-bottom:8px}
+.tabs-row{gap:6px;padding-bottom:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .status-strip{padding:0 14px;gap:8px}
 .status-strip-left,.status-strip-right,.status-pct{font-size:11px}
-.tabs-row button{flex:1 0 auto;height:44px;padding:0 12px!important;font-size:12px!important;line-height:1.2;min-height:44px;border-radius:6px;white-space:nowrap}
+.tabs-row button{flex:0 0 auto;height:44px;padding:0 12px!important;font-size:12px!important;font-weight:800;line-height:1.2;min-height:44px;border-radius:6px 6px 0 0;white-space:nowrap}
+.mgr-filter,.root-bar{padding-left:14px;padding-right:14px}
 .prize-row{flex-direction:column!important}
 .st{table-layout:fixed;width:100%}
 .st .move-col,.st .gb-col,.st .best-col{display:none}
-.st th,.st td{padding:8px 4px!important}
-.st th:nth-child(1),.st td:nth-child(1){width:28px}
-.st th:nth-child(4),.st td:nth-child(4){width:52px}
-.st th:nth-child(6),.st td:nth-child(6){width:48px}
+.st th,.st td{padding:6px 4px!important}
+.st th.rank-col,.st td.rank-col{width:28px}
+.st th.wins-col,.st td.wins-col{width:78px}
+.st th.pace-col,.st td.pace-col{width:48px}
 .desk-only{display:none}
 .mob-only{display:inline}
-.mob-record{display:block}
-.st tbody tr{height:auto}
+.mob-record{display:none}
+.st tbody tr{height:54px}
 .fine{font-size:12px!important}
 .badge{font-size:10px!important}
 .roster-grid,.division-grid,.cup-grid,.two{grid-template-columns:1fr!important}
@@ -215,7 +232,7 @@ h1{font-size:22px!important}
   <div>
    <a class="tl-hub" href="https://playteamleague.com">← All Leagues</a>
    <div class="play-mark">PLAY</div>
-   <h1 style="color:var(--on-dark);margin:0">NBA Team League <span class="mark" style="margin-left:4px">2026-27</span></h1>
+   <h1 style="color:#ffffff;margin:0">NBA Team League <span class="season-year">2026-27</span></h1>
   </div>
   <div style="color:var(--on-dark);text-align:right">
    <div class="fine" style="font-weight:800;letter-spacing:.04em">Defending champ · Gainzy</div>
