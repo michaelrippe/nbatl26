@@ -331,7 +331,7 @@ function Crest(p){
  return html`<svg className="crest" width=${sz} height=${Math.round(sz*1.15)} viewBox="0 0 40 46" role="img" aria-label=${p.name+" crest"}>
   <path d="M20 1.5 36.5 8.2V22.5C36.5 33.2 20 44.5 20 44.5S3.5 33.2 3.5 22.5V8.2Z" fill=${m.fill} />
   <path d="M20 4.2 33.8 9.6V22.2C33.8 31.2 20 41.2 20 41.2S6.2 31.2 6.2 22.2V9.6Z" fill="none" stroke=${m.ink} strokeWidth="1.2" />
-  <text x="20" y="28" textAnchor="middle" fontFamily="Oswald, Arial Narrow, sans-serif" fontSize=${letterSize} fontWeight="700" fill=${m.ink}>${m.letter}</text>
+  <text x="20" y="28" textAnchor="middle" fontFamily="Libre Franklin, sans-serif" fontSize=${letterSize} fontWeight="800" fill=${m.ink}>${m.letter}</text>
  </svg>`;
 }
 function Logo(p){
@@ -514,9 +514,12 @@ function App(){
    });
   }
   cupRef.current=load;
-  load();
   return function(){alive=false};
  },[]);
+
+ React.useEffect(function(){
+  if(tab==="cup"&&cupRef.current)cupRef.current();
+ },[tab]);
 
  React.useEffect(function(){
   function fetchScores(){
@@ -778,12 +781,12 @@ function App(){
 
  var badge=src.error&&!src.trusted?["NO DATA","var(--leather)"]:src.error?["STALE","var(--leather)"]:(src.phase==="final"||locked)?["FINAL","var(--accent-fill)"]:src.phase==="live"?["LIVE","var(--live)"]:src.trusted?["SAVED","var(--leather)"]:["CHECKING","var(--leather)"];
  var sub=src.error&&!src.trusted?"No 2026-27 standings from ESPN yet."
-  :src.error?"Last update "+stamp(src.at)+" · not current"
-  :src.phase==="checking"&&src.trusted?"Last update "+stamp(src.at)+" · checking ESPN"
+  :src.error?"Last update is not current"
+  :src.phase==="checking"&&src.trusted?"Checking ESPN"
   :src.phase==="checking"?"Checking ESPN"
-  :(src.phase==="final"||locked)?"Updated "+stamp(src.at)
-  :src.phase==="live"?"Updated "+stamp(src.at)+" · refreshes every 15 min"
-  :"Updated "+stamp(src.at);
+  :(src.phase==="final"||locked)?"Season final"
+  :src.phase==="live"?"Refreshes every 15 min"
+  :"Standings updated";
  var seasonLine=locked?"2026-27 final":"2026-27 live";
  var ranks=[];var currentRank=1;
  dR.forEach(function(m,i){
@@ -815,18 +818,29 @@ function App(){
    if(badge[0]==="LIVE")liveEl.removeAttribute("hidden");
    else liveEl.setAttribute("hidden","");
   }
+  var stripPct=trusted?Math.round(pct):0;
+  var stripWhen=src.at?("Updated "+new Date(src.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})):(src.error?"No update":"Checking ESPN");
+  var chip=document.getElementById("hdr-chip");
+  if(chip){
+   chip.setAttribute("data-games",gamesPlayed==null?"":String(gamesPlayed));
+   chip.setAttribute("data-phase",src.phase||"");
+   chip.setAttribute("data-locked",locked?"1":"0");
+  }
+  var badgeEl=document.getElementById("hdr-badge");
+  if(badgeEl)badgeEl.textContent=badge[0];
+  var dot=document.getElementById("hdr-dot");
+  if(dot)dot.className="status-dot"+(badge[0]==="LIVE"?" live":"");
+  var fill=document.getElementById("hdr-fill");
+  if(fill)fill.style.width=stripPct+"%";
+  var pctEl=document.getElementById("hdr-pct");
+  if(pctEl)pctEl.textContent=stripPct+"%";
+  var timeEl=document.getElementById("hdr-time");
+  if(timeEl)timeEl.textContent=stripWhen;
  });
- var stripPct=trusted?Math.round(pct):0;
- var stripWhen=src.at?("Updated "+new Date(src.at).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})):(src.error?"No update":"Checking ESPN");
- var strip=html`<div className="status-strip" id="hdr-chip" data-counter="progress" data-games=${gamesPlayed==null?"":String(gamesPlayed)} data-total="1230" data-phase=${src.phase||""} data-locked=${locked?"1":"0"}>
-  <div className="status-strip-left"><span className=${"status-dot"+(badge[0]==="LIVE"?" live":"")} aria-hidden="true"></span><span>${badge[0]}</span><span>· 2026–27</span></div>
-  <div className="status-strip-mid"><div className="status-track" aria-hidden="true"><span style=${{width:stripPct+"%"}}></span></div><span className="status-pct">${stripPct}%</span></div>
-  <div className="status-strip-right">${stripWhen}</div>
- </div>`;
- if(!roster||!tickReady)return html`<div><div key="loading" className="floor-note" style=${{margin:"18px auto",maxWidth:420,fontSize:18}}>Loading draft…</div></div>`;
+ if(!roster)return html`<div><div key="loading" className="floor-note" style=${{margin:"18px auto",maxWidth:420,fontSize:18}}>Loading draft…</div></div>`;
 
  return html`<div>
-  ${ticker.length?html`<div className=${"ticker-wrap"+(tickPaused?" is-paused":"")} onPointerDown=${function(e){if(e.pointerType==="touch")setTickPaused(true)}} onPointerUp=${function(e){if(e.pointerType==="touch")setTickPaused(false)}} onPointerCancel=${function(){setTickPaused(false)}} onPointerLeave=${function(e){if(e.pointerType==="touch")setTickPaused(false)}}>
+  <div className="ticker-slot">${ticker.length?html`<div className=${"ticker-wrap"+(tickPaused?" is-paused":"")} onPointerDown=${function(e){if(e.pointerType==="touch")setTickPaused(true)}} onPointerUp=${function(e){if(e.pointerType==="touch")setTickPaused(false)}} onPointerCancel=${function(){setTickPaused(false)}} onPointerLeave=${function(e){if(e.pointerType==="touch")setTickPaused(false)}}>
    <div className="ticker-track" ref=${tickTrack}>
    ${(reduceMotion?ticker:[].concat(ticker,ticker)).map(function(g,i){
     function mark(teamName){
@@ -844,8 +858,7 @@ function App(){
     <span className=${"badge"+(g.live?" ticker-item live":"")} style=${{marginLeft:4}}>${g.status||""}</span>
    </span>`;
    })}
-  </div></div>`:null}
-  ${strip}
+  </div></div>`:null}</div>
 
   <div className="sheet">
     <div className="fine" style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,marginBottom:12,flexWrap:"wrap"}}>
@@ -898,7 +911,7 @@ function App(){
      <div style=${{overflowX:"auto"}}>
       <table className="st" style=${{width:"100%"}}>
        <thead><tr style=${{background:LN}}>
-        ${["RK","MOVE","MANAGER",view==="pct"?"WIN %":"WINS","GB","PACE","BEST TEAM"].map(function(h,idx){return html`<th key=${h+idx} className=${h==="BEST TEAM"?"fine best-col":h==="PACE"?"fine pace-col":"fine"} style=${{padding:"10px 12px",fontWeight:800,color:(h==="WINS"||h==="WIN %")?GR:h==="PACE"?G:N,letterSpacing:"0.04em",textAlign:(h==="MANAGER"||h==="BEST TEAM")?"left":"center"}}>${h==="MOVE"?html`<span className="sr-only">Move</span>`:h}</th>`})}
+        ${["RK","MOVE","MANAGER",view==="pct"?"WIN %":"WINS","GB","PACE","BEST TEAM"].map(function(h,idx){return html`<th key=${h+idx} className=${h==="BEST TEAM"?"best-col":h==="PACE"?"pace-col":h==="MOVE"?"move-col":h==="GB"?"gb-col":""} style=${{padding:"8px 10px",fontWeight:800,color:(h==="WINS"||h==="WIN %")?GR:h==="PACE"?G:N,textAlign:(h==="MANAGER"||h==="BEST TEAM")?"left":"center"}}>${h==="MOVE"?html`<span className="sr-only">Move</span>`:h==="RK"?html`<span><span className="desk-only">RK</span><span className="mob-only">#</span></span>`:h==="MANAGER"?html`<span><span className="desk-only">MANAGER</span><span className="mob-only">MGR</span></span>`:h}</th>`})}
        </tr></thead>
        <tbody>
         ${dR.map(function(m,i){
@@ -907,20 +920,20 @@ function App(){
          var mvE=mv===null?"":mv>0?html`<span className="badge mu">▲${mv}</span>`:mv<0?html`<span className="badge md">▼${Math.abs(mv)}</span>`:html`<span className="badge ms">–</span>`;
          var tied=ranks.filter(function(r){return r===ranks[i]}).length>1;
          var stat=trusted?(view==="pct"?(m.s.gp?((m.s.pct*100).toFixed(1)+"%"):"—" ):String(m.s.tw)):"—";
-         return html`<tr key=${m.name||i} className=${ranks[i]===1&&m.s.tw>0?"gold-row":""} data-mgr=${m.name} data-wins=${trusted?m.s.tw:""} data-best=${trusted?m.s.bw:""} style=${{background:ranks[i]===1?LG:i%2===0?"var(--paper-2)":"var(--paper)"}}>
-          <td style=${{padding:"12px",textAlign:"center",fontWeight:800,fontSize:18,color:ranks[i]===1?G:N,fontFamily:"'Oswald','Arial Narrow',sans-serif"}}>${tied?"T"+ranks[i]:ranks[i]}</td>
-          <td style=${{textAlign:"center",padding:"4px 2px"}}>${mvE}</td>
-          <td style=${{padding:"12px",fontWeight:700,fontSize:15,color:N}}>
+         return html`<tr key=${m.name||i} className=${ranks[i]===1&&m.s.tw>0?"gold-row":""} data-mgr=${m.name} data-wins=${trusted?m.s.tw:""} data-best=${trusted?m.s.bw:""} style=${{background:ranks[i]===1?LG:i%2===0?"var(--paper)":"var(--card)"}}>
+          <td style=${{padding:"6px 10px",textAlign:"center",fontWeight:800,fontSize:16,color:ranks[i]===1?G:N}}>${tied?"T"+ranks[i]:ranks[i]}</td>
+          <td className="move-col" style=${{textAlign:"center",padding:"4px 2px"}}>${mvE}</td>
+          <td style=${{padding:"6px 10px",fontWeight:700,fontSize:14,color:N}}>
            <span style=${{display:"inline-flex",alignItems:"center",gap:8}}>
-            <${Crest} name=${m.name} sz=${26} />
+            <${Crest} name=${m.name} sz=${22} />
             <span>${m.name||"—"}${m.name==="Gainzy"?" 👑":""}</span>
+            <span className="fine desk-only" style=${{color:GY,fontWeight:600}}>${trusted?m.s.tw+"-"+m.s.tl:""}</span>
            </span>
-           <div className="fine" style=${{color:GY,marginTop:2}}>${trusted?m.s.tw+"-"+m.s.tl:""}${m.s.bt?html` · <${Tm} name=${m.s.bt} sz=${14} /> ${m.s.bw}W`:""}</div>
-           ${badgesFor(m).length?html`<div style=${{display:"flex",gap:4,flexWrap:"wrap",marginTop:4}}>${badgesFor(m).map(function(b){return html`<span className="badge chip" key=${b}>${b}</span>`})}</div>`:null}
+           <div className="fine mob-record" style=${{color:GY,marginTop:1}}>${trusted?m.s.tw+"-"+m.s.tl:""}${m.s.bt?html` · <${Tm} name=${m.s.bt} sz=${14} /> ${m.s.bw}W`:""}</div>
           </td>
-          <td style=${{textAlign:"center",fontWeight:800,fontSize:view==="pct"?18:24,color:GR,fontFamily:"'Oswald','Arial Narrow',sans-serif"}}>${stat}</td>
-          <td style=${{textAlign:"center",color:typeof gb==="number"?RD:GY,fontWeight:800,fontSize:15}}>${trusted?gb:"—"}</td>
-          <td className="pace-col" style=${{textAlign:"center",fontWeight:800,fontSize:16,color:G,fontFamily:"'Oswald','Arial Narrow',sans-serif"}}>${trusted&&m.s.pace!=null?m.s.pace:"—"}</td>
+          <td style=${{textAlign:"center",fontWeight:800,fontSize:view==="pct"?16:20,color:GR}}>${stat}</td>
+          <td className="gb-col" style=${{textAlign:"center",color:typeof gb==="number"?RD:GY,fontWeight:800,fontSize:14}}>${trusted?gb:"—"}</td>
+          <td className="pace-col" style=${{textAlign:"center",fontWeight:800,fontSize:16,color:G}}>${trusted&&m.s.pace!=null?m.s.pace:"—"}</td>
           <td className="best-col" style=${{textAlign:"center",fontSize:13,fontWeight:600,color:N}}>${m.s.bt&&trusted?html`<${Tm} name=${m.s.bt} sz=${16} /> ${m.s.bw}W <${Stk} v=${recOf(m.s.bt).stk} />`:""}</td>
          </tr>`;
         })}
@@ -962,7 +975,7 @@ function App(){
      ${dR.map(function(m){return html`<div key=${m.name} className="card" style=${{borderTop:"3px solid "+mgrFill(m.name)}}>
       <div style=${{background:"var(--bar)",padding:"10px 14px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
        <span style=${{display:"inline-flex",alignItems:"center",gap:8,color:"var(--on-bar)",fontWeight:800}}><${Crest} name=${m.name} sz=${24} /> ${m.name||"—"}</span>
-       <span style=${{color:GA,fontWeight:800,fontSize:20,fontFamily:"'Oswald','Arial Narrow',sans-serif"}}>${trusted?m.s.tw:"—"}<span className="fine" style=${{fontWeight:700,marginLeft:2}}>W</span></span>
+       <span style=${{color:GA,fontWeight:800,fontSize:20}}>${trusted?m.s.tw:"—"}<span className="fine" style=${{fontWeight:700,marginLeft:2}}>W</span></span>
       </div>
       <table style=${{width:"100%"}}>
        <thead><tr style=${{background:LN}}><th className="fine" style=${{padding:"6px 12px",fontWeight:800,textAlign:"left"}}>TEAM</th><th className="fine" style=${{padding:"6px 8px",fontWeight:800,color:GR,textAlign:"center"}}>W-L</th><th className="fine" style=${{padding:"6px 8px",fontWeight:800,textAlign:"center"}}>STK</th></tr></thead>
@@ -1051,7 +1064,7 @@ function App(){
       </div>`})}
      </div>
      ${!dor?html`<div style=${{textAlign:"center",padding:24,background:"var(--paper)",borderRadius:12,border:"1px solid var(--line)",marginBottom:12}}>
-      ${shuffled?html`<div style=${{display:"flex",justifyContent:"center",gap:10,flexWrap:"wrap",marginBottom:12}}>${shuffled.map(function(mIdx,pos){return html`<div key=${pos} style=${{background:"var(--bar)",color:"var(--on-bar)",borderRadius:8,padding:"10px 12px",minWidth:88}}><div style=${{fontFamily:"Oswald,sans-serif",fontSize:22,color:GA}}>#${pos+1}</div><div className="fine">${dmg[mIdx]||"Mgr"}</div></div>`})}</div>`:html`<div className="fine" style=${{marginBottom:8}}>Enter all 4 names, then randomize once.</div>`}
+      ${shuffled?html`<div style=${{display:"flex",justifyContent:"center",gap:10,flexWrap:"wrap",marginBottom:12}}>${shuffled.map(function(mIdx,pos){return html`<div key=${pos} style=${{background:"var(--bar)",color:"var(--on-bar)",borderRadius:8,padding:"10px 12px",minWidth:88}}><div style=${{fontFamily:"'Playfair Display',Georgia,serif",fontWeight:900,fontSize:22,color:GA}}>#${pos+1}</div><div className="fine">${dmg[mIdx]||"Mgr"}</div></div>`})}</div>`:html`<div className="fine" style=${{marginBottom:8}}>Enter all 4 names, then randomize once.</div>`}
       <button type="button" className="share-btn" disabled=${!isAdmin||anim||!named} onClick=${doRandom}>${anim?"RANDOMIZING…":shuffled?"ORDER LOCKED":"RANDOMIZE DRAFT ORDER"}</button>
      </div>`:html`<div style=${{background:"var(--bar)",borderRadius:8,padding:"10px 16px",marginBottom:10,display:"flex",gap:14,flexWrap:"wrap",alignItems:"center"}}>
       <span className="fine" style=${{color:G,fontWeight:800}}>DRAFT ORDER</span>
@@ -1136,9 +1149,9 @@ function App(){
      <table style=${{width:"100%"}}>
       <thead><tr style=${{background:LN}}>${["RK","MANAGER","WINS","BEST TEAM","ROSTER"].map(function(h){return html`<th key=${h} className="fine" style=${{padding:"10px 12px",fontWeight:800,textAlign:h==="MANAGER"||h==="ROSTER"?"left":"center"}}>${h}</th>`})}</tr></thead>
       <tbody>${HIST_2526.map(function(m){return html`<tr key=${m.rk} style=${{background:m.color}}>
-       <td style=${{padding:"12px",textAlign:"center",fontWeight:800,fontSize:18,color:m.rk===1?G:N,fontFamily:"'Oswald','Arial Narrow',sans-serif"}}>${m.rk}</td>
+       <td style=${{padding:"12px",textAlign:"center",fontWeight:800,fontSize:18,color:m.rk===1?G:N}}>${m.rk}</td>
        <td style=${{padding:"12px",fontWeight:700}}><span style=${{display:"inline-flex",alignItems:"center",gap:6}}><${Crest} name=${m.name.indexOf("Gallup")===0?"Gallup":m.name} sz=${22} /> ${m.name}${m.rk===1?" 🏆":""}</span></td>
-       <td style=${{textAlign:"center",fontWeight:800,fontSize:18,color:GR,fontFamily:"'Oswald','Arial Narrow',sans-serif"}}>${m.w}</td>
+       <td style=${{textAlign:"center",fontWeight:800,fontSize:18,color:GR}}>${m.w}</td>
        <td className="fine" style=${{textAlign:"center",fontWeight:700}}>${m.best}</td>
        <td className="fine" style=${{padding:"12px",color:GY}}>${m.teams}</td>
       </tr>`})}</tbody>
@@ -1153,16 +1166,16 @@ function App(){
    ${tab==="rules"?html`<div style=${{animation:"fadeIn .25s"}}>
     <div style=${{fontSize:12,fontWeight:800,color:N,letterSpacing:1,marginBottom:8}}>PRIZE POOL · $300 · 2026-27</div>
     <div className="prize-row" style=${{display:"flex",gap:12,marginBottom:16,flexWrap:"wrap"}}>
-     ${[["Reg Season","$150","$50 entry"],["NBA Cup","$75","$25 entry"],["NBA Finals","$75","$25 entry"]].map(function(x){return html`<div key=${x[0]} className="glass" style=${{flex:1,minWidth:180,borderRadius:10,padding:"16px 20px"}}>
+     ${[["Reg Season","$150","$50 entry"],["NBA Cup","$75","$25 entry"],["NBA Finals","$75","$25 entry"]].map(function(x){return html`<div key=${x[0]} className="glass" style=${{flex:1,minWidth:180,borderRadius:8,padding:"16px 20px"}}>
       <div className="fine" style=${{color:GY,fontWeight:700,letterSpacing:1,textTransform:"uppercase"}}>${x[0]}</div>
-      <div style=${{fontSize:28,fontWeight:700,color:N,fontFamily:"'Oswald','Arial Narrow',sans-serif",marginTop:4}}>${x[1]}</div>
+      <div style=${{fontSize:28,fontWeight:900,color:N,fontFamily:"'Playfair Display',Georgia,serif",marginTop:4}}>${x[1]}</div>
       <div className="fine" style=${{color:GY,marginTop:2}}>${x[2]}</div>
      </div>`})}
     </div>
     <div className="card">
      <div className="sec-bar" style=${{background:"var(--bar)",padding:"12px 16px",borderBottom:"2px solid var(--bar-accent)",minHeight:44,display:"flex",alignItems:"center"}}><span style=${{color:"var(--on-bar)",fontSize:14,fontWeight:800,letterSpacing:1}}>OFFICIAL RULES</span></div>
      <div style=${{padding:"22px 20px"}}>
-      <div style=${{fontSize:24,fontWeight:700,fontFamily:"'Oswald','Arial Narrow',sans-serif",marginBottom:14}}>WINS ARE ALL THAT MATTER</div>
+      <div style=${{fontSize:24,fontWeight:900,fontFamily:"'Playfair Display',Georgia,serif",marginBottom:14}}>Wins Are All That Matter</div>
       ${[
        ["THE GAME","4 managers, 7 NBA teams each. Most regular-season wins takes the league."],
        ["DRAFT","Snake, 7 rounds, 28 of 30 teams. Order: Swaggy, Gallup, Gainzy, Rippe. Nets and Kings undrafted."],
@@ -1198,7 +1211,7 @@ function App(){
     </div>
    </div>`:null}
   </div>
-  <div className="floor-note">NBA Team League 2026-27 · Est. 2024 · $300 Prize Pool · Defending Champ: Gainzy</div>
+  <div className="floor-note">NBA Team League 2026-27 · Est. 2024 · Defending Champ: Gainzy</div>
  </div>`;
 }
 window.__nbatl={parseStandings:parseStandings,seasonLocked:seasonLocked,afterApr11:afterApr11,allPlayed82:allPlayed82,buildCup:buildCup,parseCupPayloads:parseCupPayloads,teamGames:teamGames,TOTAL_GAMES:TOTAL_GAMES,ESPN_URL:ESPN_URL};
