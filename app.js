@@ -398,6 +398,16 @@ function App(){
  var syncing=syncState[0],setSyncing=syncState[1];
  var shareState=React.useState("idle");
  var sharePhase=shareState[0],setShare=shareState[1];
+ var shareMenuState=React.useState(false);
+ var shareMenu=shareMenuState[0],setShareMenu=shareMenuState[1];
+ var toastState=React.useState("");
+ var toast=toastState[0],setToast=toastState[1];
+ var toastTimer=React.useRef(null);
+ function showToast(msg){
+  setToast(msg);
+  if(toastTimer.current)clearTimeout(toastTimer.current);
+  toastTimer.current=setTimeout(function(){setToast("")},2200);
+ }
  var dShareState=React.useState("idle");
  var dShare=dShareState[0],setDShare=dShareState[1];
  var capState=React.useState("");
@@ -733,12 +743,69 @@ function App(){
   return {winners:winners,wild:wc};
  }
 
+ function shareLink(){
+  var url="https://nba.playteamleague.com/";
+  var payload={title:"NBA Team League 2026-27",text:"Draft whole NBA teams with friends. Most combined wins takes it. Free to play.",url:url};
+  setShareMenu(false);
+  if(navigator.share){
+   navigator.share(payload).then(function(){showToast("Shared")}).catch(function(err){
+    if(err&&err.name==="AbortError")return;
+    copyLink(url);
+   });
+   return;
+  }
+  copyLink(url);
+ }
+ function copyLink(url){
+  var done=function(){showToast("Link copied")};
+  function fallback(){
+   var ta=document.createElement("textarea");
+   ta.value=url;ta.setAttribute("readonly","");
+   ta.style.position="fixed";ta.style.left="-9999px";
+   document.body.appendChild(ta);ta.select();
+   var ok=false;
+   try{ok=document.execCommand("copy")}catch(e){}
+   document.body.removeChild(ta);
+   showToast(ok?"Link copied":"Couldn't copy the link");
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(url).then(done).catch(fallback);
+   return;
+  }
+  fallback();
+ }
  function shareStandings(){
+  setShareMenu(function(open){return !open});
+ }
+ function shareStandingsImage(){
   if(!standingsRef.current||sharePhase==="working")return;
+  setShareMenu(false);
   setShare("working");
-  loadHtml2Canvas().then(function(h2c){return h2c(standingsRef.current,{backgroundColor:"#F4F1EA",scale:2,useCORS:true})})
-   .then(function(canvas){return saveCanvas(canvas,"nba-tl-standings.png","NBA Team League 2026-27 Standings")})
-   .then(function(){setShare("idle")}).catch(function(){setShare("error")});
+  var card=standingsRef.current;
+  card.classList.add("is-capturing");
+  loadHtml2Canvas().then(function(h2c){return h2c(card,{backgroundColor:"#F4F1EA",scale:2,useCORS:true})})
+   .then(function(canvas){
+    return new Promise(function(resolve,reject){
+     canvas.toBlob(function(blob){blob?resolve(blob):reject(new Error("empty"))},"image/png");
+    });
+   })
+   .then(function(blob){
+    var file=new File([blob],"nba-tl-standings.png",{type:"image/png"});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+     return navigator.share({files:[file],title:"NBA Team League 2026-27 Standings"}).then(function(){showToast("Shared")});
+    }
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="nba-tl-standings.png";a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
+    showToast("Image saved");
+   })
+   .then(function(){card.classList.remove("is-capturing");setShare("idle")})
+   .catch(function(err){
+    card.classList.remove("is-capturing");
+    setShare("idle");
+    if(err&&err.name==="AbortError")return;
+    showToast("Couldn't build the image");
+   });
  }
  function shareDraft(){
   if(!draftResultsRef.current||dShare==="working")return;
@@ -933,7 +1000,10 @@ function App(){
    ${dR.map(function(m){return html`<button type="button" key=${m.name} className=${rootMgr===m.name?"on":""} aria-pressed=${rootMgr===m.name?"true":"false"} onClick=${function(){setRootMgr(m.name)}}><${Crest} name=${m.name} sz=${16} /> ${m.name}</button>`})}
   </div>
   ${rootMgr?html`<div className="root-bar">
-   <h2>Today's Games for ${rootMgr}</h2>
+   <div style=${{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+    <h2>Today's Games for ${rootMgr}</h2>
+    <button type="button" className="sync-btn" onClick=${function(){setRootMgr("")}}>All</button>
+   </div>
    ${ticker.filter(function(g){return ownerOf(g.awayName)===rootMgr||ownerOf(g.homeName)===rootMgr}).map(function(g){
     var mine=ownerOf(g.awayName)===rootMgr?g.awayName:g.homeName;
     var opp=mine===g.awayName?g.homeName:g.awayName;
@@ -941,7 +1011,6 @@ function App(){
     return html`<div className="root-game" key=${g.id}><span>${mine} vs ${opp}</span><span>${score}</span></div>`;
    })}
    ${!ticker.some(function(g){return ownerOf(g.awayName)===rootMgr||ownerOf(g.homeName)===rootMgr})?html`<div className="fine" style=${{color:GY}}>No games on this slate.</div>`:null}
-   <button type="button" className="sync-btn" style=${{marginTop:6}} onClick=${function(){setRootMgr("")}}>All</button>
   </div>`:null}
 
   <div className="sheet">
@@ -988,10 +1057,15 @@ function App(){
       <span style=${{color:"var(--on-bar)",fontSize:14,fontWeight:800}}>LEAGUE STANDINGS</span>
       <div style=${{display:"flex",alignItems:"center",gap:8}}>
        <span className="fine" style=${{color:GA,fontWeight:700}}>${view==="pct"?"UNOFFICIAL WIN %":"TOTAL WINS"}</span>
-       <button type="button" className="share-btn" onClick=${shareStandings}>${sharePhase==="working"?"SAVING…":"SHARE"}</button>
+       <div className="share-wrap">
+        <button type="button" className="share-btn" aria-expanded=${shareMenu?"true":"false"} onClick=${shareStandings}>SHARE</button>
+        ${shareMenu?html`<div className="share-pop" role="dialog" aria-label="Share standings">
+         <button type="button" onClick=${shareLink}>Share link</button>
+         <button type="button" onClick=${shareStandingsImage}>Share standings image</button>
+        </div>`:null}
+       </div>
       </div>
      </div>
-     ${sharePhase==="error"?html`<div className="fine" style=${{background:"var(--paper-2)",color:"var(--ink)",padding:"8px 16px",fontWeight:800}}>Couldn't build the image. Try again.</div>`:null}
      <div style=${{overflowX:"auto"}}>
       <table className="st" style=${{width:"100%"}}>
        <thead><tr style=${{background:LN}}>
@@ -1006,7 +1080,7 @@ function App(){
          var stat=trusted?(view==="pct"?(m.s.gp?((m.s.pct*100).toFixed(1)+"%"):"—" ):String(m.s.tw)):"—";
          var plus=trusted?dailyWins(m.name):0;
          return html`<tr key=${m.name||i} className=${ranks[i]===1&&m.s.tw>0?"gold-row":""} data-mgr=${m.name} data-wins=${trusted?m.s.tw:""} data-best=${trusted?m.s.bw:""} style=${{background:ranks[i]===1?LG:i%2===0?"var(--paper)":"var(--card)"}}>
-          <td className="rank-col" style=${{padding:"6px 10px",textAlign:"center",fontWeight:800,fontSize:16,color:ranks[i]===1?G:N}}>${tied?"T"+ranks[i]:ranks[i]}</td>
+          <td className="rank-col" style=${{padding:"6px 10px",textAlign:"center",fontWeight:800,fontSize:16,color:ranks[i]===1?G:N}}>${tied?"T"+ranks[i]:ranks[i]}${mv?html`<span className=${"mob-move "+(mv>0?"mu":"md")}>${mv>0?"▲":"▼"}${Math.abs(mv)}</span>`:null}</td>
           <td className="mgr-col" style=${{padding:"6px 10px",fontWeight:700,fontSize:14,color:N}}>
            <span style=${{display:"inline-flex",alignItems:"center",gap:8}}>
             <${Crest} name=${m.name} sz=${18} />
@@ -1022,6 +1096,7 @@ function App(){
        </tbody>
       </table>
      </div>
+     <div className="share-stamp">nba.playteamleague.com</div>
     </div>
 
     <div className="card" style=${{marginTop:12}}>
@@ -1304,6 +1379,7 @@ function App(){
    </div>`:null}
   </div>
   <div className="floor-note">Team League · playteamleague.com · Live via ESPN</div>
+  ${toast?html`<div className="toast" role="status">${toast}</div>`:null}
  </div>`;
 }
 window.__nbatl={parseStandings:parseStandings,seasonLocked:seasonLocked,afterApr11:afterApr11,allPlayed82:allPlayed82,buildCup:buildCup,parseCupPayloads:parseCupPayloads,teamGames:teamGames,TOTAL_GAMES:TOTAL_GAMES,ESPN_URL:ESPN_URL};
